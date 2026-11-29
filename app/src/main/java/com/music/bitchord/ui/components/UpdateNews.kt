@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -70,6 +72,9 @@ internal fun UpdateNewsWindow(
         null to stringResource(R.string.update_kind_other),
     )
     val allLabel = stringResource(R.string.update_news_all)
+    // KO: the buttons' measured height, so the list's last rows can scroll clear of them.
+    var barHeight by remember { mutableIntStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     KoWindow(
         title = title,
         onBack = onClose,
@@ -78,6 +83,7 @@ internal fun UpdateNewsWindow(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .onSizeChanged { barHeight = it.height }
                     .background(MaterialTheme.colorScheme.background)
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -130,7 +136,10 @@ internal fun UpdateNewsWindow(
             }
         }
         // Room for the buttons pinned under the list.
-        item(contentType = "bottom") { Spacer(Modifier.height(140.dp)) }
+        item(contentType = "bottom") {
+            // As tall as the buttons really are: large text makes them taller than any fixed gap.
+            Spacer(Modifier.height(with(density) { barHeight.toDp() } + 16.dp))
+        }
     }
 }
 

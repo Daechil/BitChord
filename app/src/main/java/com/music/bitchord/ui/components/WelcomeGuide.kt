@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -167,6 +168,9 @@ private fun WelcomeGuideWindow(onFinish: (skipped: Boolean) -> Unit) {
     val title = stringResource(page.title)
     val intro = page.intro?.let { stringResource(it) }
     val whereLabel = stringResource(R.string.guide_where)
+    // KO: the buttons' measured height, so the list's last rows can scroll clear of them.
+    var barHeight by remember { mutableIntStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     KoWindow(
         title = stringResource(R.string.guide_title),
         // Back is "skip": the guide is never in the way of the app.
@@ -177,6 +181,7 @@ private fun WelcomeGuideWindow(onFinish: (skipped: Boolean) -> Unit) {
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .onSizeChanged { barHeight = it.height }
                     .background(MaterialTheme.colorScheme.background)
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -218,7 +223,10 @@ private fun WelcomeGuideWindow(onFinish: (skipped: Boolean) -> Unit) {
             windowCard(rows = page.rows) { row -> GuideRowView(row, whereLabel) }
         }
         // Room for the buttons pinned under the list.
-        item(contentType = "bottom") { Spacer(Modifier.height(150.dp)) }
+        item(contentType = "bottom") {
+            // As tall as the buttons really are: large text makes them taller than any fixed gap.
+            Spacer(Modifier.height(with(density) { barHeight.toDp() } + 16.dp))
+        }
     }
 }
 

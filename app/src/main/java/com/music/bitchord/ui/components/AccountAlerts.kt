@@ -7,6 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -895,6 +901,12 @@ internal fun AlertScaffold(
      * surface the reduced-blur setting uses; see [InfoAlert]'s `inOwnWindow`.
      */
     frosted: Boolean = true,
+    /**
+     * KO: the buttons, kept in view under [content]: the body takes what room is left and
+     * scrolls, so a short screen or large text never pushes "보내기" off the bottom. Without
+     * them the whole card scrolls within the screen instead.
+     */
+    actions: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -908,12 +920,17 @@ internal fun AlertScaffold(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
+            )
+            // KO: never under the status or navigation bar, a display cutout or the keyboard,
+            // and never wider than a narrow phone: the card is held to the room really there.
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
+                .widthIn(max = ALERT_WIDTH)
+                .fillMaxWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur || !frosted) {
@@ -930,7 +947,21 @@ internal fun AlertScaffold(
                     interactionSource = remember { MutableInteractionSource() },
                     onClick = {},
                 ),
-            content = content,
-        )
+        ) {
+            if (actions == null) {
+                Column(Modifier.verticalScroll(rememberScrollState()), content = content)
+            } else {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
+                actions()
+            }
+        }
     }
 }
+
+/** KO: a centred dialog's box, held inside the safe area (bars, cutout, keyboard) with a margin. */
+@Composable
+internal fun Modifier.dialogSafeArea(): Modifier =
+    this.windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)
+
+/** KO: a dialog card at its usual width, narrower on a phone with less room. */
+internal fun Modifier.dialogCardWidth(): Modifier = this.widthIn(max = ALERT_WIDTH).fillMaxWidth()

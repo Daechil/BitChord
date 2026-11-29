@@ -137,12 +137,13 @@ fun AppLanguageDialog(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
+            )
+            .dialogSafeArea(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
+                .dialogCardWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
@@ -202,7 +203,7 @@ fun AppLanguageDialog(
             // [TranslationLanguageDialog] — sixteen rows is short enough not
             // to need that dialog's filter field, but still taller than the
             // card should get to stay centred on a phone.
-            LazyColumn(modifier = Modifier.heightIn(max = LANGUAGE_LIST_MAX_HEIGHT)) {
+            LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = LANGUAGE_LIST_MAX_HEIGHT)) {
                 items(SUPPORTED_LANGUAGES, key = { it.tag }) { language ->
                     AlertRule()
                     LanguageRow(

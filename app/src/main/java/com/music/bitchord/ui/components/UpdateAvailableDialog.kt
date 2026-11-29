@@ -109,12 +109,13 @@ fun UpdateAvailableDialog(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
+            )
+            .dialogSafeArea(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
+                .dialogCardWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
@@ -132,7 +133,9 @@ fun UpdateAvailableDialog(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
                     onClick = {},
-                ),
+                )
+                // KO: scrolls within the screen when it is taller than the room there.
+                .verticalScroll(rememberScrollState()),
         ) {
             Column(
                 modifier = Modifier

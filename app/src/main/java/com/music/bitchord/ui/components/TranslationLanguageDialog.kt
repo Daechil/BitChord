@@ -111,12 +111,13 @@ fun TranslationLanguageDialog(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
+            )
+            .dialogSafeArea(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
+                .dialogCardWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
@@ -165,7 +166,7 @@ fun TranslationLanguageDialog(
             SearchField(query = query, onQueryChange = { query = it })
             AlertRule()
 
-            LazyColumn(modifier = Modifier.heightIn(max = LIST_MAX_HEIGHT)) {
+            LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = LIST_MAX_HEIGHT)) {
                 // Only with an empty field: it is the default rather than a
                 // language, so it has no name to match and filtering it in on a
                 // near-miss would be noise.

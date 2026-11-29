@@ -28,6 +28,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -80,12 +82,13 @@ fun AccountChannelDialog(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
+            )
+            .dialogSafeArea(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
+                .dialogCardWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
@@ -103,7 +106,9 @@ fun AccountChannelDialog(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
                     onClick = {},
-                ),
+                )
+                // KO: scrolls within the screen when it is taller than the room there.
+                .verticalScroll(rememberScrollState()),
         ) {
             Column(
                 modifier = Modifier

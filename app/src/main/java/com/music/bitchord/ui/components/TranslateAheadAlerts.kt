@@ -295,7 +295,46 @@ private fun TranslateAheadAskAlert(hazeState: HazeState, ask: AheadAsk, onDismis
         stringResource(R.string.translate_ahead_background).takeIf { research > 0 && plan?.requests != 0 },
         stringResource(R.string.translate_ahead_over_cap, usd(estimate), usd(remaining ?: 0.0)).takeIf { overCap },
     ).joinToString("\n\n")
-    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
+    // KO: the send button stays in view under the options, however short the screen.
+    AlertScaffold(
+        hazeState = hazeState,
+        onDismiss = onDismiss,
+        actions = {
+            AlertRule()
+            AlertAction(
+                label = stringResource(R.string.translate_ahead_send),
+                emphasised = true,
+                // Nothing to send can still be a playlist to start watching for new songs.
+                enabled = !sending && !overCap && (plan?.requests != 0 || furiganaSongs > 0 || (ask.browseId != null && watch != TranslateAhead.isWatched(ask.browseId))),
+                onClick = onClick@{
+                    if (sending) return@onClick
+                    sending = true
+                    AppSettings.setTranslateAheadChoice(model, reading)
+                    AppSettings.setTranslateAheadFurigana(furigana)
+                    if (dontShow) AppSettings.setTranslateAheadIntro(false)
+                    askNotifications()
+                    val wanted = plan?.requests != 0 || furiganaSongs > 0
+                    val duplicate = wanted && TranslateAhead.isDuplicate(ask.songs.map { it.videoId }, model, reading)
+                    if (wanted && !duplicate) TranslateAhead.start(ask.title, ask.songs, model, reading)
+                    ask.browseId?.let { id ->
+                        if (watch) {
+                            TranslateAhead.watch(id, ask.title, ask.allSongs, model, reading)
+                        } else if (TranslateAhead.isWatched(id)) {
+                            TranslateAhead.unwatch(id)
+                        }
+                    }
+                    if (duplicate) {
+                        KoNotice.show(context.getString(R.string.translate_ahead_duplicate, ask.title))
+                    } else if (wanted) {
+                        KoNotice.show(context.getString(R.string.translate_ahead_started, ask.title))
+                    }
+                    onDismiss()
+                },
+            )
+            AlertRule()
+            AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
+        },
+    ) {
         AlertHeading(title = stringResource(R.string.translate_ahead), message = message)
         AlertRule()
         AheadOptionRow(
@@ -347,39 +386,6 @@ private fun TranslateAheadAskAlert(hazeState: HazeState, ask: AheadAsk, onDismis
             checkbox = true,
             onClick = { dontShow = !dontShow },
         )
-        AlertRule()
-        AlertAction(
-            label = stringResource(R.string.translate_ahead_send),
-            emphasised = true,
-            // Nothing to send can still be a playlist to start watching for new songs.
-            enabled = !sending && !overCap && (plan?.requests != 0 || furiganaSongs > 0 || (ask.browseId != null && watch != TranslateAhead.isWatched(ask.browseId))),
-            onClick = onClick@{
-                if (sending) return@onClick
-                sending = true
-                AppSettings.setTranslateAheadChoice(model, reading)
-                AppSettings.setTranslateAheadFurigana(furigana)
-                if (dontShow) AppSettings.setTranslateAheadIntro(false)
-                askNotifications()
-                val wanted = plan?.requests != 0 || furiganaSongs > 0
-                val duplicate = wanted && TranslateAhead.isDuplicate(ask.songs.map { it.videoId }, model, reading)
-                if (wanted && !duplicate) TranslateAhead.start(ask.title, ask.songs, model, reading)
-                ask.browseId?.let { id ->
-                    if (watch) {
-                        TranslateAhead.watch(id, ask.title, ask.allSongs, model, reading)
-                    } else if (TranslateAhead.isWatched(id)) {
-                        TranslateAhead.unwatch(id)
-                    }
-                }
-                if (duplicate) {
-                    KoNotice.show(context.getString(R.string.translate_ahead_duplicate, ask.title))
-                } else if (wanted) {
-                    KoNotice.show(context.getString(R.string.translate_ahead_started, ask.title))
-                }
-                onDismiss()
-            },
-        )
-        AlertRule()
-        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
     }
 }
 

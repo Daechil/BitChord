@@ -688,6 +688,9 @@
           worker uses while it looks for lyrics: it has to say what kind of work
           it is (Android 14+), and fetching lyrics is a data sync.
         -->
+        <!-- WorkManager promotes the recovery worker before it starts the
+             download service. Android 14+ requires the type to be declared on
+             the library's service as well. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"

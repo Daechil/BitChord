@@ -179,9 +179,7 @@ class LyricsProbe {
             "Bini" to { identified?.let { BiniLyrics.lyricsFor(it)?.lines } },
             "BetterLyrics" to { BetterLyrics.lyrics(title, artist, ms, null) },
             "LyricsPlus" to { LyricsPlus.lyrics(title, artist, ms, null, isrc) },
-            "PaxSenix" to { PaxSenix.lyrics(title, artist, ms, null) },
             "LRCLIB" to { LrcLib.lyrics(title, artist, ms) },
-            "Musixmatch" to { Musixmatch.lyrics(title, artist, ms) },
         )
         sources.forEach { (name, fetch) ->
             val result = withTimeoutOrNull(60_000) { runCatching { fetch() } }

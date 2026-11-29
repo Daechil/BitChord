@@ -21,6 +21,13 @@ object BackupBudget {
         "sharedpref" to "bitchord_sources.xml",
         "sharedpref" to "bitchord_sources_plain.xml",
         "sharedpref" to "bitchord_tester.xml",
+        // Upstream 1.10.1: the encrypted copies of the tester and addon logins,
+        // and the party's key, token and device identity (session state).
+        "sharedpref" to "bitchord_tester_secure.xml",
+        "sharedpref" to "bitchord_addon_auth_secure.xml",
+        "sharedpref" to "bitchord_party_secret.xml",
+        "sharedpref" to "bitchord_party_secret_plain.xml",
+        "sharedpref" to "bitchord_listen_together.xml",
         "sharedpref" to "bitchord_last_played.xml",
         "sharedpref" to "bitchord_bounded_context.xml",
         "sharedpref" to "bitchord_party_queue_stash.xml",

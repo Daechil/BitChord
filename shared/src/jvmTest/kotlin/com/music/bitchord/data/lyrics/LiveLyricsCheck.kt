@@ -63,8 +63,6 @@ class LiveLyricsCheck {
         "BetterLyrics" to { w, t, a, _ -> BetterLyrics.lyrics(t, a, w.durationMs, null) },
         "Unison" to { w, t, a, _ -> Unison.lyrics(t, a, w.durationMs, null) },
         "LRCLIB" to { w, t, a, _ -> LrcLib.lyrics(t, a, w.durationMs) },
-        "Musixmatch" to { w, t, a, _ -> Musixmatch.lyrics(t, a, w.durationMs) },
-        "PaxSenix" to { w, t, a, _ -> PaxSenix.lyrics(t, a, w.durationMs, null) },
         "KuGou" to { w, t, a, _ -> KuGou.lyrics(t, a, w.durationMs, null) },
         "Megalobiz" to { _, t, a, _ -> Megalobiz.lyrics(t, a) },
         "Genius" to { _, t, a, _ -> Genius.lyrics(t, a) },

@@ -53,21 +53,6 @@ class TranslationSourcesProbe {
         val artist = song.artist.artistForLyricsSearch()
         out.append("- YouTube Music: `${cell(song.title)}` — `${cell(song.artist)}` · ${ms / 1000}s · ${song.videoId}\n")
 
-        // Musixmatch: what its listeners have translated, in Korean and, for scale, in English.
-        for (language in listOf("ko", "en")) {
-            val found = runCatching { Musixmatch.translationsRaw(title, artist, ms, language) }.getOrNull()
-            if (found == null) {
-                out.append("- Musixmatch ($language): no matching track\n")
-                continue
-            }
-            val (track, raw) = found
-            val root = raw?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
-            val message = root?.get("message") as? JsonObject
-            val status = (message?.get("header") as? JsonObject)?.get("status_code")?.jsonPrimitive?.contentOrNull
-            val list = ((message?.get("body") as? JsonObject)?.get("translations_list") as? JsonArray)?.size
-            out.append("- Musixmatch ($language): `${cell(track)}` · status $status · translated lines ${list ?: "-"}\n")
-        }
-
         // Apple's lyric document through lrc.red: translation spans and the languages they are in.
         val isrc = runCatching { LrcRed.search(title, artist, ms)?.isrc }.getOrNull()
         val doc = isrc?.let(LrcRed::documentUrl)?.let { url -> runCatching { lyricsGet(url) }.getOrNull() }

@@ -1,6 +1,6 @@
 # BitChord KO — working notes
 
-An unofficial Korean fork of BitChord (upstream 1.10). Work happens on `ko-1.10`.
+An unofficial Korean fork of BitChord (upstream 1.10.1). Work happens on `ko-1.10`.
 
 ## Talking with the owner
 - Reply in Korean, 해요체. Plans are welcome before larger work.
@@ -10,9 +10,9 @@ An unofficial Korean fork of BitChord (upstream 1.10). Work happens on `ko-1.10`
   (a code change on `main` starts a stable build).
 
 ## Builds and release notes
-- Pushing `beta` runs "Korean build (arm64)" and publishes `v1.10-ko.<run>-beta`; a newer push
+- Pushing `beta` runs "Korean build (arm64)" and publishes `v1.10.1-ko.<run>-beta` (the base is upstream's `bitchordVersionName`); a newer push
   cancels a running build.
-- Every beta needs an entry in `KO_CHANGELOG.md`: `## v1.10-ko.N-beta · date`, then `### ` sections
+- Every beta needs an entry in `KO_CHANGELOG.md`: `## v1.10.1-ko.N-beta · date`, then `### ` sections
   (each becomes a page in the app's update window). An entry whose build never published is folded
   into the next release's notes by `.github/scripts/ko_release_notes.py`.
 - A stable entry sums up the betas since the last stable (its notes never fold beta entries).

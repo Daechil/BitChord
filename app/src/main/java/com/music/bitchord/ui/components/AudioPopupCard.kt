@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -74,12 +74,14 @@ internal fun AudioPopupCard(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
+            )
+            .dialogSafeArea(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .width(POPUP_WIDTH)
+                .widthIn(max = POPUP_WIDTH)
+                .fillMaxWidth()
                 .clip(POPUP_CARD_SHAPE)
                 .then(
                     // The ⋯ menu's frost — see [PlayerDrawer], whose drawers
@@ -128,7 +130,10 @@ internal fun AudioPopupCard(
             }
 
             Box(
+                // Gives way on a short screen (or large text) so the done
+                // action below stays on it.
                 modifier = Modifier
+                    .weight(1f, fill = false)
                     .heightIn(max = POPUP_CONTENT_MAX_HEIGHT)
                     .verticalScroll(rememberScrollState()),
                 content = content,

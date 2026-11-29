@@ -680,7 +680,12 @@ fun ConfirmationAlert(
     /** False when drawn in a window of its own — see [AlertScaffold]. */
     frosted: Boolean = true,
 ) {
-    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, frosted = frosted) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, frosted = frosted, actions = {
+        AlertRule()
+        AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm)
+        AlertRule()
+        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
+    }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -701,10 +706,6 @@ fun ConfirmationAlert(
                 textAlign = TextAlign.Center,
             )
         }
-        AlertRule()
-        AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm)
-        AlertRule()
-        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
     }
 }
 
@@ -754,7 +755,10 @@ private fun InfoAlertFrame(
     onDismiss: () -> Unit,
     frosted: Boolean,
 ) {
-    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, frosted = frosted) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, frosted = frosted, actions = {
+        AlertRule()
+        AlertAction(label = stringResource(android.R.string.ok), emphasised = true, onClick = onDismiss)
+    }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -775,8 +779,6 @@ private fun InfoAlertFrame(
                 textAlign = TextAlign.Center,
             )
         }
-        AlertRule()
-        AlertAction(label = stringResource(android.R.string.ok), emphasised = true, onClick = onDismiss)
     }
 }
 
@@ -801,7 +803,10 @@ fun <T> ChoiceAlert(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, actions = {
+        AlertRule()
+        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
+    }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -833,8 +838,6 @@ fun <T> ChoiceAlert(
                 onClick = { onSelect(option) },
             )
         }
-        AlertRule()
-        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
     }
 }
 

@@ -41,6 +41,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -107,13 +110,14 @@ fun LyricsSourcesDialog(
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
             )
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .widthIn(min = ALERT_WIDTH, max = 320.dp)
-                .fillMaxWidth(0.88f)
+                .widthIn(max = 320.dp)
+                .fillMaxWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {

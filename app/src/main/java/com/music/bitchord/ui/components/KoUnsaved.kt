@@ -26,7 +26,14 @@ import dev.chrisbanes.haze.HazeState
 internal fun UnsavedWarning(shown: Boolean, onSave: () -> Unit, onDiscard: () -> Unit, onStay: () -> Unit) {
     if (!shown) return
     val hazeState = remember { HazeState() }
-    AlertScaffold(hazeState = hazeState, onDismiss = onStay, frosted = false) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onStay, frosted = false, actions = {
+        AlertRule()
+        AlertAction(label = stringResource(R.string.ko_unsaved_save), emphasised = true, onClick = onSave)
+        AlertRule()
+        AlertAction(label = stringResource(R.string.ko_unsaved_discard), emphasised = false, destructive = true, onClick = onDiscard)
+        AlertRule()
+        AlertAction(label = stringResource(R.string.ko_unsaved_stay), emphasised = false, onClick = onStay)
+    }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -47,11 +54,5 @@ internal fun UnsavedWarning(shown: Boolean, onSave: () -> Unit, onDiscard: () ->
                 textAlign = TextAlign.Center,
             )
         }
-        AlertRule()
-        AlertAction(label = stringResource(R.string.ko_unsaved_save), emphasised = true, onClick = onSave)
-        AlertRule()
-        AlertAction(label = stringResource(R.string.ko_unsaved_discard), emphasised = false, destructive = true, onClick = onDiscard)
-        AlertRule()
-        AlertAction(label = stringResource(R.string.ko_unsaved_stay), emphasised = false, onClick = onStay)
     }
 }

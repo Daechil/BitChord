@@ -50,3 +50,7 @@ AGENTS.md
 
 # Claude Code session files (launch configs, worktrees)
 .claude/
+
+# Python bytecode from tools/ and .github/scripts/
+__pycache__/
+*.pyc

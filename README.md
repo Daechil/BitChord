@@ -4,7 +4,7 @@
 
 <img src="Logo.png" alt="Griffin app icon" width="160" />
 
-# Griffin · 그리핀
+# Griffin
 
 ### Claude AI로 가사를 번역하는 한국어 음악 앱 — BitChord 기반
 
@@ -80,7 +80,7 @@
 
 ## 기능 한눈에
 
-이 포크에서 추가한 설정은 **설정 › 그리핀 전용 기능**에 모여 있어요.
+이 포크에서 추가한 설정은 **설정 › Griffin 전용 기능**에 모여 있어요.
 
 | 분야 | 기능 |
 |---|---|
@@ -322,7 +322,7 @@
 
 ### 2. 앱에 넣기
 
-설정 › 그리핀 전용 기능 › **Claude AI** › **AI 가사 번역(Claude)** 을 열고 키를 붙여 넣은 뒤 켜요.
+설정 › Griffin 전용 기능 › **Claude AI** › **AI 가사 번역(Claude)** 을 열고 키를 붙여 넣은 뒤 켜요.
 키를 넣으면 KO 기능 화면에 아래 다섯 칸이 나타나요.
 
 | 칸 | 들어 있는 것 |
@@ -403,7 +403,7 @@ GitHub Actions의 **`Korean build (arm64)`** 워크플로가 빌드하고 릴리
 
 ## 고지 및 라이선스
 
-- 그리핀(Griffin)은 독립적인 서드파티 클라이언트예요. Google LLC, YouTube Music, Anthropic 등 어떤 회사와도 관련이 없어요.
+- Griffin은 독립적인 서드파티 클라이언트예요. Google LLC, YouTube Music, Anthropic 등 어떤 회사와도 관련이 없어요.
 - 음악 파일을 호스팅하지 않아요. 사용 책임은 각자에게 있어요. 사는 곳의 저작권법과 각 서비스의 약관을 지켜 주세요.
 - Claude 기능의 요금은 사용자 본인의 Anthropic 계정에 청구돼요.
 - 원본과 같은 **GNU General Public License v3.0 (GPLv3)** 을 따라요. 수정한 소스는 모두 이 저장소에 공개돼 있어요. 자세한 내용은 [LICENSE](LICENSE)를 보세요.

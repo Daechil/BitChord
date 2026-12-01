@@ -65,15 +65,15 @@ class BrandStringsTest {
     @Test
     fun `the name and its Korean particles`() {
         val ko = strings(File(app, "src/brand/res/values-ko/strings_brand.xml"))
-        assertEquals("그리핀", ko["app_name"])
+        assertEquals("Griffin", ko["app_name"])
         assertEquals("Griffin", strings(File(app, "src/brand/res/values/strings_brand.xml"))["app_name"])
-        // 그리핀 ends in a consonant: 을/이, not 를/가.
-        assertTrue(ko.getValue("auto_login_subtitle").contains("그리핀을"))
-        assertTrue(ko.getValue("source_unrecognised").contains("그리핀이"))
+        // Read 그리핀, which ends in a consonant: 을/이, not 를/가.
+        assertTrue(ko.getValue("auto_login_subtitle").contains("Griffin을"))
+        assertTrue(ko.getValue("source_unrecognised").contains("Griffin이"))
         // The download folder keeps its Latin name.
         assertTrue(ko.getValue("saved_to_bitchord_folder").contains("Music/Griffin"))
         // The update dialog's lower-case "bitchord" is renamed as well.
-        assertTrue(ko.getValue("update_available_body").startsWith("그리핀 %1\$s"))
+        assertTrue(ko.getValue("update_available_body").startsWith("Griffin %1\$s"))
     }
 
     @Test

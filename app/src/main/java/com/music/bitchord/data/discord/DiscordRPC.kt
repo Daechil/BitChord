@@ -146,7 +146,7 @@ class DiscordRPC(
     /**
      * The name Discord puts after "Listening to". KO: always "Griffin", the name
      * the Discord application is registered under — the launcher label is
-     * localised (그리핀 on a Korean phone), and friends on Discord should see one
+     * localised (it was 그리핀 on Korean phones until ko.105), and friends on Discord should see one
      * name whatever the sender's language. A dev install looks the same.
      */
     private fun appName(): String = "Griffin"

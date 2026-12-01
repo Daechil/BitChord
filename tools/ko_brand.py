@@ -23,7 +23,7 @@ MAIN = os.path.join(ROOT, "app/src/main/res")
 BRAND = os.path.join(ROOT, "app/src/brand/res")
 OLD = "BitChord"
 NEW = "Griffin"
-NEW_KO = "그리핀"
+NEW_KO = NEW  # read 그리핀: particles still follow its final consonant (Griffin을)
 
 # These name upstream's own things, not this app.
 KEEP = {

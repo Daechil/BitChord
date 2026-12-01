@@ -1,4 +1,4 @@
-# Griffin (그리핀) — working notes
+# Griffin — working notes
 
 An unofficial Korean fork of BitChord (upstream 1.10.1), shipped as **Griffin** (formerly BitChord KO).
 Work happens on `ko-1.10`. Package (`com.music.bitchord.ko`) and code namespaces stay as they were.

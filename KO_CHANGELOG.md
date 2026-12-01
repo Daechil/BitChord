@@ -1,6 +1,6 @@
-# BitChord KO 변경 내역
+# 그리핀(Griffin) 변경 내역
 
-빌드마다 바뀐 내용을 적어 두는 파일이에요. 각 [릴리스](https://github.com/Daechil/BitChord/releases) 설명에도 같은 내용이 들어가요.
+빌드마다 바뀐 내용을 적어 두는 파일이에요. 각 [릴리스](https://github.com/Daechil/Griffin/releases) 설명에도 같은 내용이 들어가요.
 
 <!--
 관리 방법

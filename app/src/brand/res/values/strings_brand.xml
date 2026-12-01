@@ -3,6 +3,10 @@
 <resources>
     <string name="app_name">Griffin</string>
     <string name="auto_login_subtitle">Open Griffin on your phone to sign in</string>
+    <string name="update_available_body">Griffin %1$s is available to download.</string>
+    <string name="update_downloading_body">Downloading Griffin %1$s…</string>
+    <string name="update_ready_body">Griffin %1$s is ready to install.</string>
+    <string name="update_failed_body">Couldn’t download Griffin %1$s.</string>
     <string name="source_unrecognised">Griffin could not tell what that link is</string>
     <string name="widget_open_bitchord">Open Griffin</string>
     <string name="app_language_description">Choose the language used by Griffin.</string>

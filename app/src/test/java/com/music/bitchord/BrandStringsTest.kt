@@ -21,6 +21,7 @@ class BrandStringsTest {
         "wear_os_section",
         "wear_os_not_installed",
         "wear_os_installing",
+        "about_griffin_subtitle",
     )
 
     private val app: File = File(".").canonicalFile.let { if (File(it, "app/src").exists()) File(it, "app") else it }
@@ -43,15 +44,17 @@ class BrandStringsTest {
             val upstream = strings(File(folder, "strings.xml"))
             val brand = strings(File(app, "src/brand/res/${folder.name}/strings_brand.xml"))
             for ((name, text) in upstream) {
-                if ("BitChord" !in text || name in keep) continue
+                // Upstream's update dialog writes it "bitchord": the check ignores case.
+                if (!text.contains("bitchord", ignoreCase = true) || name in keep) continue
                 checked++
                 val renamed = brand[name]
                 assertTrue("${folder.name}/$name has no Griffin copy: run tools/ko_brand.py", renamed != null)
-                assertFalse("${folder.name}/$name still says BitChord", "BitChord" in renamed!!)
-                // Outside Korean (whose particles change) the copy is exactly upstream's text
-                // renamed, so an upstream edit to a string is not hidden behind a stale copy.
-                if (folder.name != "values-ko") {
-                    val expected = text.replace("Music/BitChord", "Music/Griffin").replace("BitChord", "Griffin")
+                assertFalse("${folder.name}/$name still says BitChord", renamed!!.contains("bitchord", ignoreCase = true))
+                // Outside Korean and Turkish (whose particles and suffixes change) the copy is
+                // exactly upstream's text renamed, so an upstream edit is not hidden behind a stale copy.
+                if (folder.name != "values-ko" && folder.name != "values-tr") {
+                    val expected = text.replace("Music/BitChord", "Music/Griffin")
+                        .replace(Regex("\\bbitchord\\b"), "Griffin").replace("BitChord", "Griffin")
                     assertEquals("${folder.name}/$name is stale: run tools/ko_brand.py", expected, renamed)
                 }
             }
@@ -69,6 +72,37 @@ class BrandStringsTest {
         assertTrue(ko.getValue("source_unrecognised").contains("그리핀이"))
         // The download folder keeps its Latin name.
         assertTrue(ko.getValue("saved_to_bitchord_folder").contains("Music/Griffin"))
+        // The update dialog's lower-case "bitchord" is renamed as well.
+        assertTrue(ko.getValue("update_available_body").startsWith("그리핀 %1\$s"))
+    }
+
+    @Test
+    fun `Turkish suffixes follow Griffin's front vowel`() {
+        val tr = strings(File(app, "src/brand/res/values-tr/strings_brand.xml"))
+        assertTrue(tr.isNotEmpty())
+        // BitChord'u / 'un / 'a / 'da became Griffin'i / 'in / 'e / 'de.
+        val back = Regex("Griffin['’](u|un|a|da|dan|unkinden)(?![a-zçğıöşü])")
+        tr.forEach { (name, text) -> assertFalse("values-tr/$name: $text", back.containsMatchIn(text)) }
+    }
+
+    @Test
+    fun `Compose resources say Griffin too`() {
+        val compose = File(app.parentFile, "sharedUi/src/commonMain/composeResources")
+        val folders = compose.listFiles { f -> f.name.startsWith("values") }.orEmpty()
+        assertTrue(folders.isNotEmpty())
+        for (folder in folders) {
+            strings(File(folder, "strings.xml")).forEach { (name, text) ->
+                assertFalse("${folder.name}/$name: run tools/ko_brand.py", text.contains("bitchord", ignoreCase = true))
+            }
+        }
+    }
+
+    @Test
+    fun `the credit keeps naming BitChord`() {
+        for (folder in listOf("values", "values-ko")) {
+            val own = strings(File(app, "src/main/res/$folder/strings_ko.xml"))
+            assertTrue(folder, own.getValue("about_griffin_subtitle").contains("BitChord"))
+        }
     }
 
     @Test

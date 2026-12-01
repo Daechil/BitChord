@@ -32,34 +32,58 @@ KEEP = {
     "wear_os_section",  # the watch app is BitChord's
     "wear_os_not_installed",
     "wear_os_installing",
+    "about_griffin_subtitle",  # this fork's own credit: "built on BitChord"
 }
 
-# 그리핀 ends in a consonant: the particles that change after one.
-KO_PARTICLES = (("를", "을"), ("가", "이"), ("는", "은"), ("와", "과"), ("로", "으로"), ("랑", "이랑"), ("야", "이야"))
+# 그리핀 ends in a consonant: the particles that change after one. Longer forms first.
+KO_PARTICLES = (
+    ("로부터", "으로부터"), ("로는", "으로는"), ("로도", "으로도"), ("로서", "으로서"), ("로써", "으로써"),
+    ("와의", "과의"), ("라는", "이라는"), ("라고", "이라고"), ("예요", "이에요"), ("였", "이었"),
+    ("를", "을"), ("가", "이"), ("는", "은"), ("와", "과"), ("로", "으로"), ("랑", "이랑"), ("야", "이야"),
+)
+# What may follow a bare particle: anything but more Hangul (so "가" in "BitChord가요" is not one).
+AFTER = r"(?![가-힣])"
+
+# Turkish suffixes follow the last vowel: BitChord's back "o" -> Griffin's front "i".
+TR_SUFFIXES = (("unkinden", "inkinden"), ("undan", "inden"), ("una", "ine"), ("un", "in"), ("u", "i"),
+               ("dan", "den"), ("da", "de"), ("a", "e"))
 
 
 def rename_ko(text):
     for after_vowel, after_consonant in KO_PARTICLES:
-        # Only a particle: the next character is not more of a word (e.g. "BitChord가 " but not "BitChord가요").
-        text = re.sub(OLD + after_vowel + r"(?=[\s.,!?…:;)\"'<]|$)", NEW_KO + after_consonant, text)
+        text = re.sub(OLD + after_vowel + AFTER, NEW_KO + after_consonant, text)
     return text.replace(OLD, NEW_KO)
 
 
-def rename(text, korean):
+def rename_tr(text):
+    for back, front in TR_SUFFIXES:
+        text = re.sub(OLD + r"(\\?['’])" + back + r"(?![a-zçğıöşü])", NEW + r"\g<1>" + front, text)
+    return text.replace(OLD, NEW)
+
+
+def rename(text, korean, turkish=False):
     # The download folder keeps one, Latin name in every language.
     text = text.replace("Music/" + OLD, "Music/" + NEW)
-    return rename_ko(text) if korean else text.replace(OLD, NEW)
+    # Upstream's update dialog writes the name in lower case ("bitchord 1.10 …").
+    text = re.sub(r"\bbitchord\b", OLD, text)
+    if korean:
+        return rename_ko(text)
+    return rename_tr(text) if turkish else text.replace(OLD, NEW)
+
+
+def names_app(body):
+    return OLD.lower() in body.lower()
 
 
 STRING = re.compile(r'(<string\s+name="([^"]+)"[^>]*>)(.*?)(</string>)', re.S)
 
 
-def overrides(path, korean):
+def overrides(path, korean, turkish):
     out = []
     for m in STRING.finditer(open(path, encoding="utf-8").read()):
         name, body = m.group(2), m.group(3)
-        if OLD in body and name not in KEEP:
-            out.append(f"    {m.group(1)}{rename(body, korean)}{m.group(4)}")
+        if names_app(body) and name not in KEEP:
+            out.append(f"    {m.group(1)}{rename(body, korean, turkish)}{m.group(4)}")
     return out
 
 
@@ -68,7 +92,7 @@ def write_brand():
     for path in sorted(glob.glob(os.path.join(MAIN, "values*", "strings.xml"))):
         folder = os.path.basename(os.path.dirname(path))
         korean = folder == "values-ko"
-        lines = overrides(path, korean)
+        lines = overrides(path, korean, folder == "values-tr")
         if not lines:
             continue
         os.makedirs(os.path.join(BRAND, folder), exist_ok=True)
@@ -88,12 +112,13 @@ def rename_in_place(paths):
     """Files that are this fork's own (KO strings) or that a flavour cannot overlay (Compose resources)."""
     for path in paths:
         korean = "values-ko" in path
+        turkish = "values-tr" in path
         s = open(path, encoding="utf-8").read()
 
         def sub(m):
             if m.group(2) in KEEP or OLD not in m.group(3):
                 return m.group(0)
-            return m.group(1) + rename(m.group(3), korean) + m.group(4)
+            return m.group(1) + rename(m.group(3), korean, turkish) + m.group(4)
 
         t = STRING.sub(sub, s)
         if t != s:

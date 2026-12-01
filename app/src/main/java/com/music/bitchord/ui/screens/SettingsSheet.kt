@@ -2320,6 +2320,10 @@ fun SettingsScreen(
             row(guideTitle, "guide", "tutorial", "help", "안내", "가이드", "튜토리얼", "처음", "도움말") {
                 com.music.bitchord.ui.components.WelcomeGuideReplayRow(guideTitle)
             }
+            val aboutTitle = stringResource(R.string.about_griffin_row)
+            row(aboutTitle, "about", "version", "license", "bitchord", "griffin", "정보", "버전", "라이선스", "그리핀", "원본") {
+                com.music.bitchord.ui.components.AboutGriffinRow(aboutTitle)
+            }
             val lyricsHintsTitle = stringResource(R.string.lyrics_hints_reset)
             row(lyricsHintsTitle, "hint", "tip", "lyrics", "안내", "도움말", "가사", "버튼") {
                 com.music.bitchord.ui.components.LyricsHintsResetRow(lyricsHintsTitle)

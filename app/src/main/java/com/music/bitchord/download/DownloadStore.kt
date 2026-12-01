@@ -56,8 +56,20 @@ object DownloadStore {
 
     private const val TAG = "BitChord"
 
-    /** The subfolder of Music that everything lands in. */
-    const val FOLDER = "BitChord"
+    /** The subfolder of Music that everything lands in. KO: Griffin's own from ko.105. */
+    const val FOLDER = "Griffin"
+
+    /**
+     * KO: every folder downloads have lived in — new ones go to [FOLDER], and what
+     * was saved before the rename stays where it is and is still found there.
+     */
+    val FOLDERS = listOf(FOLDER, "BitChord")
+
+    /** A RELATIVE_PATH test matching any of [FOLDERS], for [folderArgs]. */
+    val FOLDER_SELECTION: String
+        get() = FOLDERS.joinToString(" OR ", "(", ")") { "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" }
+
+    val folderArgs: Array<String> get() = FOLDERS.map { "%$it%" }.toTypedArray()
 
     private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
 
@@ -277,9 +289,8 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.MediaColumns._ID),
-            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
-                "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
-            arrayOf(name, "%$FOLDER%"),
+            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND $FOLDER_SELECTION",
+            arrayOf(name, *folderArgs),
             null,
         )?.use { cursor ->
             if (!cursor.moveToFirst()) return@use null

@@ -186,12 +186,19 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "com.dev.bitchord.ko"
-            resValue("string", "app_name", "BitChord Dev")
+            resValue("string", "app_name", "Griffin Dev")
         }
         create("prod") {
             dimension = "env"
             // Matches defaultConfig — this is the package already shipped/installed.
         }
+    }
+
+    // KO: the app's name (Griffin) over upstream's strings, without editing them —
+    // a flavour's resources outrank main's. Written by tools/ko_brand.py.
+    sourceSets {
+        getByName("dev") { res.srcDir("src/brand/res") }
+        getByName("prod") { res.srcDir("src/brand/res") }
     }
 
     signingConfigs {

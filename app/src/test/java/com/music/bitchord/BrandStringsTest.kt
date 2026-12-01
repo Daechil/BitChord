@@ -1,0 +1,76 @@
+package com.music.bitchord
+
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.w3c.dom.Element
+
+/**
+ * The app is Griffin: every upstream string that names it has a renamed copy in
+ * src/brand/res (tools/ko_brand.py). After an upstream merge adds or changes one,
+ * this fails until the tool is run again.
+ */
+class BrandStringsTest {
+    /** Strings that mean upstream's own things; they keep its name. Same list as tools/ko_brand.py. */
+    private val keep = setOf(
+        "tester_code_message",
+        "listen_together_official_server_dialog_message",
+        "wear_os_section",
+        "wear_os_not_installed",
+        "wear_os_installing",
+    )
+
+    private val app: File = File(".").canonicalFile.let { if (File(it, "app/src").exists()) File(it, "app") else it }
+
+    private fun strings(file: File): Map<String, String> {
+        if (!file.exists()) return emptyMap()
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val nodes = doc.getElementsByTagName("string")
+        return (0 until nodes.length).associate { i ->
+            val e = nodes.item(i) as Element
+            e.getAttribute("name") to e.textContent
+        }
+    }
+
+    @Test
+    fun `every upstream string naming the app is renamed, in every language`() {
+        val folders = File(app, "src/main/res").listFiles { f -> f.name.startsWith("values") }.orEmpty()
+        var checked = 0
+        for (folder in folders) {
+            val upstream = strings(File(folder, "strings.xml"))
+            val brand = strings(File(app, "src/brand/res/${folder.name}/strings_brand.xml"))
+            for ((name, text) in upstream) {
+                if ("BitChord" !in text || name in keep) continue
+                checked++
+                val renamed = brand[name]
+                assertTrue("${folder.name}/$name has no Griffin copy: run tools/ko_brand.py", renamed != null)
+                assertFalse("${folder.name}/$name still says BitChord", "BitChord" in renamed!!)
+            }
+        }
+        assertTrue(checked > 100)
+    }
+
+    @Test
+    fun `the name and its Korean particles`() {
+        val ko = strings(File(app, "src/brand/res/values-ko/strings_brand.xml"))
+        assertEquals("그리핀", ko["app_name"])
+        assertEquals("Griffin", strings(File(app, "src/brand/res/values/strings_brand.xml"))["app_name"])
+        // 그리핀 ends in a consonant: 을/이, not 를/가.
+        assertTrue(ko.getValue("auto_login_subtitle").contains("그리핀을"))
+        assertTrue(ko.getValue("source_unrecognised").contains("그리핀이"))
+        // The download folder keeps its Latin name.
+        assertTrue(ko.getValue("saved_to_bitchord_folder").contains("Music/Griffin"))
+    }
+
+    @Test
+    fun `this fork's own strings say Griffin`() {
+        for (folder in listOf("values", "values-ko")) {
+            val own = strings(File(app, "src/main/res/$folder/strings_ko.xml"))
+            assertTrue(own.isNotEmpty())
+            own.forEach { (name, text) -> assertFalse("$folder/$name", "BitChord" in text && name != "about_griffin_subtitle") }
+        }
+    }
+}

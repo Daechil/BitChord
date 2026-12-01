@@ -35,7 +35,7 @@
     <string name="claude_usage_previous">Last month: %1$s</string>
     <string name="claude_usage_note">Estimated from list prices; the Anthropic Console has the exact bill.</string>
     <string name="claude_usage_reset">Reset this month\'s count</string>
-    <string name="ko_features">BitChord KO features</string>
+    <string name="ko_features">Griffin features</string>
     <string name="ko_features_claude">Claude AI</string>
     <string name="ko_features_claude_footer">These use your own Claude API key and are billed to that account by use. Without a key, lyrics are translated by Google Translate as before.</string>
     <string name="ko_features_playback">Playback</string>
@@ -347,7 +347,7 @@
     <string name="waveform_played_subtitle">Songs that aren\'t downloaded get one from the cache once the player has read the whole song ahead, usually within a minute of it starting. No extra data. The latest 3,000 are kept on this phone.</string>
     <string name="ahead_live_updates">Live Update while translating ahead</string>
     <string name="ahead_live_updates_subtitle">Shows progress as a status bar chip and at the top of the lock screen (Android 16). Whether it appears is up to the system.</string>
-    <string name="ahead_live_updates_blocked">Live Updates are off for BitChord in the system settings. Tap to turn them on.</string>
+    <string name="ahead_live_updates_blocked">Live Updates are off for Griffin in the system settings. Tap to turn them on.</string>
     <string name="similar_song_title">Another release is already there</string>
     <string name="similar_song_description">%1$s already has this song from another release.
 
@@ -393,7 +393,7 @@ Adding: %4$s
     <string name="playback_stopped_title">Playback stopped</string>
     <string name="playback_stopped_network">%1$d songs in a row wouldn\'t start. It looks like the connection.</string>
     <string name="playback_stopped_youtube">%1$d songs in a row wouldn\'t start. YouTube may have changed something; an update may fix it. Copy the log to find out why.</string>
-    <string name="crash_card_title">BitChord closed unexpectedly last time</string>
+    <string name="crash_card_title">Griffin closed unexpectedly last time</string>
     <string name="crash_card_body">%1$s · %2$s\nThe log helps find the cause. It holds no lyrics or API key.</string>
     <string name="crash_reason_crash">App error (crash)</string>
     <string name="crash_reason_native">Native error</string>
@@ -556,7 +556,7 @@ Adding: %4$s
     <string name="claude_monthly_cap_description">Once this month\'s estimated cost reaches the limit, Google Translate is used instead of Claude until next month. The estimate is counted by the app from tokens, so it can differ slightly from your actual bill.</string>
     <string name="floating_lyrics">Floating lyrics</string>
     <string name="floating_lyrics_subtitle">Shows the current lyric over other apps while a song plays. Drag to move, tap to open the app, hold to hide it until you next open the app</string>
-    <string name="floating_lyrics_dismissed">Floating lyrics hidden. They come back after you next open BitChord KO</string>
+    <string name="floating_lyrics_dismissed">Floating lyrics hidden. They come back after you next open Griffin</string>
     <string name="floating_lyrics_locked">Lock floating lyrics</string>
     <string name="floating_lyrics_locked_subtitle">Touches pass through to the app underneath and the bar can\'t be moved</string>
     <string name="floating_lyrics_size">Floating lyrics text size</string>
@@ -577,7 +577,7 @@ Adding: %4$s
     <string name="translations_restore">Restore translations</string>
     <string name="translations_restore_subtitle">Reads a backup file back in. Translations already on this device are left as they are</string>
     <string name="translations_restore_done">Restored %1$d items · skipped %2$d already here</string>
-    <string name="translations_restore_failed">That file is not a BitChord KO translation backup</string>
+    <string name="translations_restore_failed">That file is not a Griffin translation backup</string>
     <string name="ko_features_downloads">Downloads</string>
     <string name="keep_download_translations">Keep translations of downloads</string>
     <string name="keep_download_translations_subtitle">Translate a song as it downloads, with Claude when it is on, and keep it for offline listening instead of in the cache</string>
@@ -638,7 +638,7 @@ Adding: %4$s
     <string name="spotify_preview_party">Previews are off in a listening party.</string>
     <string name="spotify_port_offline">Couldn’t reach “%1$s” right now. Check your connection and save again.</string>
     <string name="claude_key_not_claude">This doesn’t look like a Claude key. A Claude key starts with “sk-ant-” — copy it again from the Anthropic Console.</string>
-    <string name="claude_key_rejected_notice">Claude turned the key down — it’s wrong, or the account is out of credit. Translations use Google for now. Check the key in Settings › BitChord KO features › Claude AI.</string>
+    <string name="claude_key_rejected_notice">Claude turned the key down — it’s wrong, or the account is out of credit. Translations use Google for now. Check the key in Settings › Griffin features › Claude AI.</string>
     <string name="spotify_miss_podcast">podcast, not looked for</string>
     <string name="spotify_error_offline">Couldn’t reach Spotify. Check your internet connection.</string>
     <string name="spotify_error_signed_out">Your Spotify sign-in has expired. Sign in again in Settings.</string>
@@ -658,7 +658,7 @@ Adding: %4$s
     <string name="guide_skipped_notice">You can see this guide again any time in Settings › Miscellaneous › Show the getting started guide.</string>
     <string name="guide_replay_row">Show the getting started guide</string>
     <string name="guide_replay_row_subtitle">The tour of this app’s features, once more.</string>
-    <string name="guide_p1_title">Welcome to BitChord KO</string>
+    <string name="guide_p1_title">Welcome to Griffin</string>
     <string name="guide_p1_intro">This app plays YouTube Music, and the Korean edition adds more: lyric translation, Spotify playlists, listening together. Here are the features that are easy to miss, in about a minute.</string>
     <string name="guide_p2_title">Lyrics</string>
     <string name="guide_lyrics_translate_name">Translate and pronounce</string>
@@ -691,21 +691,23 @@ Adding: %4$s
     <string name="guide_party_link_body">Send the invite link rather than the code: friends on another version can still join with it.</string>
     <string name="guide_p7_title">Good to know</string>
     <string name="guide_more_chips_name">Shortcuts to each group</string>
-    <string name="guide_more_chips_body">The shortcuts at the top of the BitChord KO features page take you straight to a group.</string>
+    <string name="guide_more_chips_body">The shortcuts at the top of the Griffin features page take you straight to a group.</string>
     <string name="guide_more_whats_new_body">After an update, what changed is shown once.</string>
     <string name="guide_more_replay_body">This guide, any time you want it again.</string>
     <string name="guide_where_player_lyrics">Player › Lyrics</string>
     <string name="guide_where_player_furigana">Player › Lyrics › ふ button</string>
     <string name="guide_where_lyrics_sources">Settings › Appearance › Lyrics sources</string>
-    <string name="guide_where_ko_claude">Settings › BitChord KO features › Claude AI</string>
+    <string name="guide_where_ko_claude">Settings › Griffin features › Claude AI</string>
     <string name="guide_where_ahead_menu">An album or playlist › ⋯ menu › Translate lyrics ahead</string>
-    <string name="guide_where_ko_cost">Settings › BitChord KO features › Cost and log</string>
-    <string name="guide_where_ko_playback">Settings › BitChord KO features › Playback</string>
-    <string name="guide_where_ko_queue">Settings › BitChord KO features › Queue</string>
+    <string name="guide_where_ko_cost">Settings › Griffin features › Cost and log</string>
+    <string name="guide_where_ko_playback">Settings › Griffin features › Playback</string>
+    <string name="guide_where_ko_queue">Settings › Griffin features › Queue</string>
     <string name="guide_where_spotify">Settings › Account &amp; integrations › Spotify</string>
     <string name="guide_where_spotify_save">A Spotify playlist › + button</string>
     <string name="guide_where_party">Settings › Listen together</string>
-    <string name="guide_where_ko">Settings › BitChord KO features</string>
+    <string name="guide_where_ko">Settings › Griffin features</string>
     <string name="guide_where_whats_new">Settings › Miscellaneous › What’s new after an update</string>
     <string name="guide_where_replay">Settings › Miscellaneous › Show the getting started guide</string>
+    <string name="about_griffin_row">About Griffin</string>
+    <string name="about_griffin_subtitle">Version %1$s · Built on BitChord and shared under its GPL-3.0 licence. Tap to open BitChord’s source.</string>
 </resources>

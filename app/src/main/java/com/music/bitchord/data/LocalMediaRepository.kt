@@ -93,8 +93,9 @@ object LocalMediaRepository {
                     MediaStore.Audio.Media.DATE_ADDED,
                     MediaStore.Audio.Media.DATE_MODIFIED,
                 )
-                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-                val selectionArgs = arrayOf("%${DownloadStore.FOLDER}%")
+                // KO: the Griffin folder and the BitChord one saved to before the rename.
+                val selection = DownloadStore.FOLDER_SELECTION
+                val selectionArgs = DownloadStore.folderArgs
 
                 context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -126,11 +127,12 @@ object LocalMediaRepository {
                     }
                 }
             } else {
+                for (folderName in DownloadStore.FOLDERS) {
                 val folder = File(
                     android.os.Environment.getExternalStoragePublicDirectory(
                         android.os.Environment.DIRECTORY_MUSIC,
                     ),
-                    DownloadStore.FOLDER,
+                    folderName,
                 )
                 if (folder.exists() && folder.isDirectory) {
                     folder.listFiles()?.forEach { file ->
@@ -149,6 +151,7 @@ object LocalMediaRepository {
                             }
                         }
                     }
+                }
                 }
             }
         }.onFailure { Log.w(TAG, "Failed scanning Music/BitChord directory: ${it.message}") }

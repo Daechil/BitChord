@@ -225,7 +225,7 @@ fun KoHealthAlerts(hazeState: HazeState) {
             description = stringResource(R.string.crash_card_body, time, reason),
             actions = listOf(
                 stringResource(R.string.copy_log) to {
-                    copyLog(context, "BitChord KO ${BuildConfig.VERSION_NAME} · abnormal exit\n\n${report.text}")
+                    copyLog(context, "Griffin ${BuildConfig.VERSION_NAME} · abnormal exit\n\n${report.text}")
                     CrashRecord.dismiss()
                 },
             ),

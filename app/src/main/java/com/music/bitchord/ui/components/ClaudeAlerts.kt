@@ -642,7 +642,7 @@ private fun ClaudeLogWindow(onDismiss: () -> Unit) {
             windowActions(
                 listOf(
                     WindowButton(label = copyLabel) {
-                        val header = "BitChord KO ${com.music.bitchord.BuildConfig.VERSION_NAME} · Claude log (${entries.size})"
+                        val header = "Griffin ${com.music.bitchord.BuildConfig.VERSION_NAME} · Claude log (${entries.size})"
                         val text = (listOf(header) + copyLines).joinToString("\n\n")
                         context.getSystemService(ClipboardManager::class.java)
                             ?.setPrimaryClip(ClipData.newPlainText("Claude log", text))

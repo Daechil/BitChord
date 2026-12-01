@@ -80,7 +80,7 @@
 
 ## 기능 한눈에
 
-이 포크에서 추가한 설정은 **설정 › 그리핀 기능**에 모여 있어요.
+이 포크에서 추가한 설정은 **설정 › 그리핀 전용 기능**에 모여 있어요.
 
 | 분야 | 기능 |
 |---|---|
@@ -322,7 +322,7 @@
 
 ### 2. 앱에 넣기
 
-설정 › 그리핀 기능 › **Claude AI** › **AI 가사 번역(Claude)** 을 열고 키를 붙여 넣은 뒤 켜요.
+설정 › 그리핀 전용 기능 › **Claude AI** › **AI 가사 번역(Claude)** 을 열고 키를 붙여 넣은 뒤 켜요.
 키를 넣으면 KO 기능 화면에 아래 다섯 칸이 나타나요.
 
 | 칸 | 들어 있는 것 |
@@ -417,7 +417,7 @@ It installs **alongside** the official app (package `com.music.bitchord.ko`). It
 
 Stable builds are `1.10.1-ko.N`. Beta builds are `1.10.1-ko.N-beta`, published as GitHub pre-releases and offered only when **Settings › Other › Get beta versions** is on.
 
-Additions, all under **Settings › Griffin features**:
+Additions, all under **Settings › Griffin extras**:
 
 - **Claude lyric translation** with your own Anthropic API key, using Haiku 5.5 or Sonnet 5.5.
   - You choose the speech level and style, and can add your own instructions.

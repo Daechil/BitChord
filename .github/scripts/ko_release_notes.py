@@ -131,7 +131,9 @@ def sync(args):
             print("%s: no such release, skipped" % tag)
             continue
         release = json.loads(seen.stdout)
-        apk = next((a["name"] for a in release.get("assets", []) if a["name"].endswith(".apk")), None)
+        apks = [a["name"] for a in release.get("assets", []) if a["name"].endswith(".apk")]
+        # Griffin releases also carry a BitChord-KO copy for older builds; name Griffin's.
+        apk = next((n for n in apks if n.startswith("Griffin-")), apks[0] if apks else None)
         wanted = body(tag, with_unreleased(tag, notes, repo), release.get("targetCommitish"), apk)
         if (release.get("body") or "").strip() == wanted.strip():
             print("%s: already up to date" % tag)

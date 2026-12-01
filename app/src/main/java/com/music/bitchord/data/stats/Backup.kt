@@ -129,7 +129,7 @@ object Backup {
             .getOrElse { error("That doesn't look like a BitChord backup") }
         require(file.app == APP_TAG) { "That backup is from another app" }
         require(file.version <= SCHEMA_VERSION) {
-            "That backup was written by a newer version of BitChord"
+            "That backup was written by a newer version of Griffin"
         }
 
         ListeningStats.importAll(file.listening)

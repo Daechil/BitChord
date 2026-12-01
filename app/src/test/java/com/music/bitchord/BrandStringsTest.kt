@@ -48,6 +48,12 @@ class BrandStringsTest {
                 val renamed = brand[name]
                 assertTrue("${folder.name}/$name has no Griffin copy: run tools/ko_brand.py", renamed != null)
                 assertFalse("${folder.name}/$name still says BitChord", "BitChord" in renamed!!)
+                // Outside Korean (whose particles change) the copy is exactly upstream's text
+                // renamed, so an upstream edit to a string is not hidden behind a stale copy.
+                if (folder.name != "values-ko") {
+                    val expected = text.replace("Music/BitChord", "Music/Griffin").replace("BitChord", "Griffin")
+                    assertEquals("${folder.name}/$name is stale: run tools/ko_brand.py", expected, renamed)
+                }
             }
         }
         assertTrue(checked > 100)

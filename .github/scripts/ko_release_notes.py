@@ -84,6 +84,7 @@ def body(tag, notes, commit, apk):
         facts.append("커밋 " + commit[:7])
     install = (
         "설치: 휴대폰에서 아래 **Assets**의 `%s`를 받아서 열어 주세요." % apk
+        + (" 같이 있는 `BitChord-KO-…` 파일은 같은 앱이에요(이전 버전의 업데이트용)." if apk.startswith("Griffin-") else "")
         if apk
         else "설치: 휴대폰에서 아래 **Assets**의 APK를 받아서 열어 주세요."
     )

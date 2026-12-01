@@ -2,17 +2,17 @@
 
 <br/>
 
-<img src="Logo.png" alt="BitChord KO app icon" width="160" />
+<img src="Logo.png" alt="Griffin app icon" width="160" />
 
-# BitChord KO
+# Griffin · 그리핀
 
-### Claude AI로 가사를 번역하는 한국어 사용자용 BitChord
+### Claude AI로 가사를 번역하는 한국어 음악 앱 — BitChord 기반
 
 <br/>
 
-[![Latest release](https://img.shields.io/github/v/release/Daechil/BitChord?style=for-the-badge&labelColor=0d1117&label=release)](https://github.com/Daechil/BitChord/releases/latest)
-[![Beta](https://img.shields.io/github/v/release/Daechil/BitChord?include_prereleases&filter=*-beta&style=for-the-badge&labelColor=0d1117&label=beta&color=orange)](https://github.com/Daechil/BitChord/releases)
-[![Based on](https://img.shields.io/badge/based%20on-BitChord%201.10-6e40c9?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord)
+[![Latest release](https://img.shields.io/github/v/release/Daechil/Griffin?style=for-the-badge&labelColor=0d1117&label=release)](https://github.com/Daechil/Griffin/releases/latest)
+[![Beta](https://img.shields.io/github/v/release/Daechil/Griffin?include_prereleases&filter=*-beta&style=for-the-badge&labelColor=0d1117&label=beta&color=orange)](https://github.com/Daechil/Griffin/releases)
+[![Based on](https://img.shields.io/badge/based%20on-BitChord%201.10.1-6e40c9?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord)
 [![License](https://img.shields.io/badge/license-GPLv3-blue?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
 [**설치**](#설치) · [**최근 업데이트**](#최근-업데이트) · [**기능 한눈에**](#기능-한눈에) · [**자세한 기능**](#자세한-기능) · [**Claude 설정과 요금**](#claude-설정과-요금) · [**직접 빌드**](#직접-빌드하기) · [**English**](#english)
@@ -20,14 +20,14 @@
 </div>
 
 > [!IMPORTANT]
-> 원본 [BitChord](https://github.com/kushagrasinghx/BitChord) **1.10**을 바탕으로 만든 **비공식 개인 포크**예요. 원작자와는 관련이 없고, YouTube·Google·Anthropic과도 관련이 없어요.
-> 이 포크에서 추가한 기능에 문제가 있으면 원본 저장소가 아니라 **이 저장소의 [Issues](https://github.com/Daechil/BitChord/issues)** 에 남겨 주세요.
+> 원본 [BitChord](https://github.com/kushagrasinghx/BitChord) **1.10.1**을 바탕으로 만든 **비공식 개인 포크**예요. 예전 이름은 **BitChord KO**였어요. 원작자와는 관련이 없고, YouTube·Google·Anthropic과도 관련이 없어요.
+> 이 포크에서 추가한 기능에 문제가 있으면 원본 저장소가 아니라 **이 저장소의 [Issues](https://github.com/Daechil/Griffin/issues)** 에 남겨 주세요.
 
 ---
 
 ## 설치
 
-1. [**Releases**](https://github.com/Daechil/BitChord/releases/latest)에서 `BitChord-KO-<버전>-arm64.apk`를 받아요.
+1. [**Releases**](https://github.com/Daechil/Griffin/releases/latest)에서 `Griffin-<버전>-arm64.apk`를 받아요.
 2. 휴대폰에서 APK를 열어 설치해요. 처음 설치하면 브라우저나 파일 앱에 '출처를 알 수 없는 앱 설치'를 허용해야 해요.
 
 | 항목 | 내용 |
@@ -35,14 +35,14 @@
 | 지원 기기 | **arm64 휴대폰만** 지원해요. 요즘 안드로이드 폰은 거의 다 arm64예요. TV·워치·32비트 기기용 빌드는 없어요. |
 | 공식 앱과 따로 | 패키지 이름이 `com.music.bitchord.ko`라서 공식 BitChord와 **따로 설치돼요**. 로그인·설정·다운로드도 따로 관리돼요. |
 | 업데이트 | 앱이 **이 저장소의 Releases**에서 새 버전을 확인해요. 설정 › 기타 › **업데이트 확인**으로 바로 확인할 수도 있어요. |
-| 버전 표기 | `1.10-ko.N` 형식이에요. 앞의 `1.10`은 바탕이 된 원본 버전이고, `N`은 이 포크의 빌드 번호예요. |
+| 버전 표기 | `1.10.1-ko.N` 형식이에요. 앞의 `1.10.1`은 바탕이 된 원본 버전이고, `N`은 이 포크의 빌드 번호예요. |
 | 바뀐 내용 | 각 릴리스 설명과 [KO_CHANGELOG.md](KO_CHANGELOG.md)에 적혀 있어요. |
 
 ### 정식 버전과 베타 버전
 
 | | 정식 | 베타 |
 |---|---|---|
-| 버전 이름 | `1.10-ko.101` | `1.10-ko.102-beta` |
+| 버전 이름 | `1.10-ko.103` | `1.10.1-ko.104-beta` |
 | GitHub | Latest 릴리스 | Pre-release |
 | 받는 방법 | 기본 | 설정 › 기타 › **베타 버전 받기** 켜기 |
 
@@ -58,7 +58,7 @@
 ## 최근 업데이트
 
 > [!TIP]
-> 정식 **1.10-ko.101**까지 들어간 내용이에요. 자세한 내용은 [Releases](https://github.com/Daechil/BitChord/releases)와 [KO_CHANGELOG.md](KO_CHANGELOG.md)에 있어요.
+> 정식 **1.10-ko.103**까지 들어간 내용이에요. 자세한 내용은 [Releases](https://github.com/Daechil/Griffin/releases)와 [KO_CHANGELOG.md](KO_CHANGELOG.md)에 있어요.
 
 | | 새로 생긴 것 |
 |---|---|
@@ -80,7 +80,7 @@
 
 ## 기능 한눈에
 
-이 포크에서 추가한 설정은 **설정 › BitChord KO 기능**에 모여 있어요.
+이 포크에서 추가한 설정은 **설정 › 그리핀 기능**에 모여 있어요.
 
 | 분야 | 기능 |
 |---|---|
@@ -322,7 +322,7 @@
 
 ### 2. 앱에 넣기
 
-설정 › BitChord KO 기능 › **Claude AI** › **AI 가사 번역(Claude)** 을 열고 키를 붙여 넣은 뒤 켜요.
+설정 › 그리핀 기능 › **Claude AI** › **AI 가사 번역(Claude)** 을 열고 키를 붙여 넣은 뒤 켜요.
 키를 넣으면 KO 기능 화면에 아래 다섯 칸이 나타나요.
 
 | 칸 | 들어 있는 것 |
@@ -364,8 +364,8 @@ GitHub Actions의 **`Korean build (arm64)`** 워크플로가 빌드하고 릴리
 
 | 브랜치 | 만들어지는 것 |
 |---|---|
-| `main`에 푸시 | 정식 릴리스 `v1.10-ko.<빌드 번호>` |
-| `beta`에 푸시 | 베타 릴리스 `v1.10-ko.<빌드 번호>-beta` (Pre-release) |
+| `main`에 푸시 | 정식 릴리스 `v1.10.1-ko.<빌드 번호>` |
+| `beta`에 푸시 | 베타 릴리스 `v1.10.1-ko.<빌드 번호>-beta` (Pre-release) |
 
 릴리스 설명은 [KO_CHANGELOG.md](KO_CHANGELOG.md)에서 그 버전의 항목을 가져와요. `.md` 파일만 바꾼 푸시에서는 앱을 빌드하지 않아요.
 
@@ -403,7 +403,7 @@ GitHub Actions의 **`Korean build (arm64)`** 워크플로가 빌드하고 릴리
 
 ## 고지 및 라이선스
 
-- BitChord KO는 독립적인 서드파티 클라이언트예요. Google LLC, YouTube Music, Anthropic 등 어떤 회사와도 관련이 없어요.
+- 그리핀(Griffin)은 독립적인 서드파티 클라이언트예요. Google LLC, YouTube Music, Anthropic 등 어떤 회사와도 관련이 없어요.
 - 음악 파일을 호스팅하지 않아요. 사용 책임은 각자에게 있어요. 사는 곳의 저작권법과 각 서비스의 약관을 지켜 주세요.
 - Claude 기능의 요금은 사용자 본인의 Anthropic 계정에 청구돼요.
 - 원본과 같은 **GNU General Public License v3.0 (GPLv3)** 을 따라요. 수정한 소스는 모두 이 저장소에 공개돼 있어요. 자세한 내용은 [LICENSE](LICENSE)를 보세요.
@@ -412,12 +412,12 @@ GitHub Actions의 **`Korean build (arm64)`** 워크플로가 빌드하고 릴리
 
 ## English
 
-**BitChord KO** is an unofficial personal fork of [BitChord](https://github.com/kushagrasinghx/BitChord) **1.10** for Korean listeners.
-It installs **alongside** the official app (package `com.music.bitchord.ko`). It ships **arm64 phone APKs only** from [Releases](https://github.com/Daechil/BitChord/releases/latest), and it updates itself from this repository.
+**Griffin** (formerly BitChord KO) is an unofficial personal fork of [BitChord](https://github.com/kushagrasinghx/BitChord) **1.10.1** for Korean listeners.
+It installs **alongside** the official app (package `com.music.bitchord.ko`). It ships **arm64 phone APKs only** from [Releases](https://github.com/Daechil/Griffin/releases/latest), and it updates itself from this repository.
 
-Stable builds are `1.10-ko.N`. Beta builds are `1.10-ko.N-beta`, published as GitHub pre-releases and offered only when **Settings › Other › Get beta versions** is on.
+Stable builds are `1.10.1-ko.N`. Beta builds are `1.10.1-ko.N-beta`, published as GitHub pre-releases and offered only when **Settings › Other › Get beta versions** is on.
 
-Additions, all under **Settings › BitChord KO features**:
+Additions, all under **Settings › Griffin features**:
 
 - **Claude lyric translation** with your own Anthropic API key, using Haiku 5.5 or Sonnet 5.5.
   - You choose the speech level and style, and can add your own instructions.

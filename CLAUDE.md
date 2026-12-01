@@ -1,6 +1,7 @@
-# BitChord KO — working notes
+# Griffin (그리핀) — working notes
 
-An unofficial Korean fork of BitChord (upstream 1.10.1). Work happens on `ko-1.10`.
+An unofficial Korean fork of BitChord (upstream 1.10.1), shipped as **Griffin** (formerly BitChord KO).
+Work happens on `ko-1.10`. Package (`com.music.bitchord.ko`) and code namespaces stay as they were.
 
 ## Talking with the owner
 - Reply in Korean, 해요체. Plans are welcome before larger work.
@@ -24,6 +25,14 @@ An unofficial Korean fork of BitChord (upstream 1.10.1). Work happens on `ko-1.1
   Add them with `python3 tools/ko_strings.py add new.json` (`[[name, english, korean], ...]`).
 - Korean copy is 해요체 (`KoreanToneTest` fails on ~합니다).
 - Before merging a new upstream: `python3 tools/ko_strings.py check-upstream <ref>`.
+
+## Name and icon (Griffin)
+- Upstream strings that name the app are overridden from `app/src/brand/res` (a flavour overlay); after
+  merging upstream run `python3 tools/ko_brand.py` (`BrandStringsTest` fails until then). Strings
+  about upstream's own things (official server, watch app, testers) keep "BitChord".
+- The mark is drawn by `tools/griffin_icon.py` (`--raster` for legacy webps); icon-picker variants by
+  `tools/griffin_icon_variants.py` from upstream's art. Don't hand-edit those outputs.
+- Releases carry `Griffin-<ver>-arm64.apk` plus a `BitChord-KO-…` copy that pre-Griffin builds update from.
 
 ## Code
 - `BitChordApp` in `MainActivity.kt` is at the JVM method-size limit: even inline list helpers

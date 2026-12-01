@@ -144,13 +144,12 @@ class DiscordRPC(
     }
 
     /**
-     * The name Discord puts after "Listening to". Taken from the app's own
-     * label so it tracks a rename, with the dev flavor's suffix dropped —
-     * a side-by-side dev install should still look like bitchord to everyone
-     * else on Discord.
+     * The name Discord puts after "Listening to". KO: always "Griffin", the name
+     * the Discord application is registered under — the launcher label is
+     * localised (그리핀 on a Korean phone), and friends on Discord should see one
+     * name whatever the sender's language. A dev install looks the same.
      */
-    private fun appName(): String =
-        context.getString(R.string.app_name).removeSuffix(" Dev")
+    private fun appName(): String = "Griffin"
 
     companion object {
         const val PROJECT_URL = "https://github.com/Daechil/Griffin"

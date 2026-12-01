@@ -69,7 +69,10 @@ object DownloadStore {
     val FOLDER_SELECTION: String
         get() = FOLDERS.joinToString(" OR ", "(", ")") { "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" }
 
-    val folderArgs: Array<String> get() = FOLDERS.map { "%$it%" }.toTypedArray()
+    // Griffin's folder exactly ("%Griffin%" also matched Music/Patty Griffin/...); BitChord's
+    // stays broad so files saved under any older path are still found.
+    val folderArgs: Array<String>
+        get() = arrayOf("${Environment.DIRECTORY_MUSIC}/$FOLDER/%", "%BitChord%")
 
     private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
 

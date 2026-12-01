@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -262,9 +263,11 @@ private fun StationTile(
                     painter = painterResource(Res.drawable.ic_logo),
                     contentDescription = null,
                     tint = Color.White,
+                    // KO: sized by height — Griffin's mark is tall, so a width share
+                    // (made for BitChord's wide one) filled most of the tile.
                     modifier = Modifier
-                        .fillMaxWidth(TILE_LOGO_FRACTION)
-                        .aspectRatio(LOGO_ASPECT),
+                        .fillMaxHeight(TILE_LOGO_FRACTION)
+                        .aspectRatio(LOGO_ASPECT, matchHeightConstraintsFirst = true),
                 )
             }
             Text(
@@ -491,10 +494,10 @@ private const val TILE_BLUR_OVERSCAN = 1.5f
 private const val TILE_VEIL_ALPHA = 0.18f
 
 /** The mark's width against the tile's. */
-private const val TILE_LOGO_FRACTION = 0.42f
+private const val TILE_LOGO_FRACTION = 0.38f
 
-/** ic_logo's viewport, 562 x 867 (Griffin's mark) — see HomeTitle. */
-private const val LOGO_ASPECT = 562f / 867f
+/** ic_logo's viewport, 558 x 872 (Griffin's mark) — see HomeTitle. */
+private const val LOGO_ASPECT = 558f / 872f
 
 /** One fixed width on every screen; about one and a half Home cards. */
 private val FEATURE_CARD_WIDTH = 240.dp

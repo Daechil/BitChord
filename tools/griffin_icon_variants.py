@@ -38,6 +38,7 @@ SIZE = 432  # xxxhdpi; the other densities are scaled down from it
 DENSITIES = (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216), ("xxhdpi", 324), ("xxxhdpi", 432))
 OUT_BAND = 16  # px around the mark that carry its shadow or glow
 Y_BINS, IN_BINS = 24, 10
+Y_SMOOTH = 4.0  # rows; wider than one old arc, narrower than the whole mark
 
 
 def git_bytes(path):
@@ -131,8 +132,16 @@ def restyle(img, old, new):
     # The glow or shadow outside depends only on distance: keyed by height too, the
     # neighbouring arcs of the old mark bled into it as streaks.
     lut_out = table(delta[band], (np.zeros_like(ob[band]), ob[band]), (1, OUT_BAND + 1))
-    nyb, nib, nob = new.bins()
-    add_in = lut_in[nyb, nib]
+    # The old mark was three arcs, each with its own highlight and shadow; read row by
+    # row that cycle would stamp stripes down Griffin's stem. Keep only the slow change
+    # down the mark (the glass fades towards the bottom) and blend between rows.
+    lut_in = ndimage.gaussian_filter1d(lut_in, sigma=Y_SMOOTH, axis=0, mode="nearest")
+    _, nib, nob = new.bins()
+    yf = np.clip(new.yn * Y_BINS - 0.5, 0, Y_BINS - 1)
+    y0 = np.floor(yf).astype(int)
+    y1 = np.minimum(y0 + 1, Y_BINS - 1)
+    w = (yf - y0)[..., None]
+    add_in = lut_in[y0, nib] * (1 - w) + lut_in[y1, nib] * w
     add_out = np.where((new.d_out <= OUT_BAND)[..., None], lut_out[np.zeros_like(nob), nob], 0)
     c = new.cov[..., None]
     out = frame + c * add_in + (1 - c) * add_out

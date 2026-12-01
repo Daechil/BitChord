@@ -499,8 +499,8 @@ private fun HomeTitle(
 /** The wordmark's height against the heading's font size. */
 private const val LOGO_TO_FONT = 0.9f
 
-/** ic_logo's viewport, 562 x 867 (Griffin's mark). */
-private const val LOGO_ASPECT = 562f / 867f
+/** ic_logo's viewport, 558 x 872 (Griffin's mark). */
+private const val LOGO_ASPECT = 558f / 872f
 
 /**
  * Shared by the home feed, Explore and Library so headings line up across tabs.

@@ -45,8 +45,12 @@ def feathers():
 
 
 def bounds():
-    cx, cy, rx, ry, _ = HEAD
-    xs, ys = [cx - rx, STEM_X - W / 2], [cy + ry, STEM_TOP - W / 2]
+    cx, cy, rx, ry, rot = HEAD
+    # The head is rotated: its extents are those of the rotated ellipse, not rx/ry.
+    t = math.radians(rot)
+    hw = math.hypot(rx * math.cos(t), ry * math.sin(t))
+    hh = math.hypot(rx * math.sin(t), ry * math.cos(t))
+    xs, ys = [cx - hw, STEM_X - W / 2], [cy + hh, STEM_TOP - W / 2]
     for o, c, p in feathers():
         for t in (i / 20 for i in range(21)):
             x = (1 - t) ** 2 * o[0] + 2 * (1 - t) * t * c[0] + t * t * p[0]
@@ -155,6 +159,7 @@ def main():
     logo = Place(1.0, w / 2, h / 2)
     text = vector(round(18 * w / h, 1), 18, round(w), round(h), logo, comment="Griffin's mark, cropped to its bounds.")
     write(os.path.join(d, "ic_logo.xml"), text)
+    print(f"ic_logo viewport {round(w)} x {round(h)}: callers use aspectRatio({round(w)}f / {round(h)}f)")
     write(os.path.join(ROOT, "sharedUi/src/commonMain/composeResources/drawable/ic_logo.xml"), text)
     # Status-bar icon: a silhouette, so opaque white, filling most of the 24dp box.
     note = Place(20.0 / max(w, h), 12, 12)

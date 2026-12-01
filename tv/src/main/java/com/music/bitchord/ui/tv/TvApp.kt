@@ -566,7 +566,7 @@ private fun TvTopBar(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .height(21.dp)
-                .aspectRatio(562f / 867f),
+                .aspectRatio(558f / 872f),
         )
         TvAvatarButton(
             imageUrl = if (signedIn) avatarUrl else null,

@@ -163,6 +163,9 @@ private fun Typography.phrased() = copy(
 private val PhrasedTypography = BitChordTypography.phrased()
 private val PhrasedLegacyTypography = LegacyTypography.phrased()
 
+/** KO: the default scale in the phone's own font ([AppFont.SYSTEM]). */
+private val PhrasedSystemTypography = BitChordTypography.withFamily(FontFamily.Default).phrased()
+
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -174,6 +177,7 @@ fun BitChordTheme(
         typography = when (font) {
             AppFont.DEFAULT -> PhrasedTypography
             AppFont.LEGACY -> PhrasedLegacyTypography
+            AppFont.SYSTEM -> PhrasedSystemTypography
         },
         content = content,
     )

@@ -4,6 +4,8 @@ package com.music.bitchord.ui.screens
 // The store is handed in by the app, and an untouched layout leaves the feed exactly as is.
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.music.bitchord.data.innertube.PodcastShelf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,14 +42,17 @@ enum class HomeSection(val english: String, val korean: String, vararg aliases: 
     FEATURED_PLAYLISTS("Featured playlists for you", "나를 위한 추천 재생목록", "Recommended playlists for you"),
     MIXES("Mixed for you", "맞춤 믹스", "나만의 믹스", "Mixes for you"),
     DISCOVERY("Today's discoveries", "오늘의 발견", "Today's discovery", "Discoveries for today"),
-    MY_PLAYLIST("My playlists", "내 플레이리스트");
+    MY_PLAYLIST("My playlists", "내 플레이리스트"),
+    PODCAST_CONTINUE("Continue listening", "이어 듣기"),
+    PODCAST_SUBSCRIBED("Your podcasts", "구독한 팟캐스트"),
+    PODCAST_POPULAR("Recommended podcasts", "추천 팟캐스트");
 
     val id get() = name
     private val titles = (listOf(english, korean) + aliases).map(::normalizedTitle).toSet()
 
     companion object {
         private val byTitle by lazy {
-            entries.filterNot { it == MY_PLAYLIST }.flatMap { section -> section.titles.map { it to section } }.toMap()
+            entries.filterNot { it in ADDED }.flatMap { section -> section.titles.map { it to section } }.toMap()
         }
 
         fun idFor(shelf: HomeShelf): String {
@@ -56,6 +61,12 @@ enum class HomeSection(val english: String, val korean: String, vararg aliases: 
         }
 
         fun of(id: String): HomeSection? = entries.firstOrNull { it.id == id }
+
+        /** Sections this app adds rather than the feed: matched by id, never by a feed title. */
+        val ADDED by lazy { setOf(MY_PLAYLIST, PODCAST_CONTINUE, PODCAST_SUBSCRIBED, PODCAST_POPULAR) }
+
+        /** The podcast sections, in their default order at the end of the feed. */
+        val PODCASTS by lazy { listOf(PODCAST_CONTINUE, PODCAST_SUBSCRIBED, PODCAST_POPULAR) }
     }
 }
 
@@ -117,11 +128,15 @@ data class HomeLayout(
 
     fun isVisible(id: String): Boolean = id !in hidden && (id != HomeSection.MY_PLAYLIST.id || playlists.isNotEmpty())
 
-    /** The feed in the listener's order, hidden sections out, pinned playlists in. Recents stays first. */
-    fun applyTo(feed: List<HomeShelf>, myPlaylistTitle: String): List<HomeShelf> {
-        if (untouched) return feed
+    /**
+     * The feed in the listener's order, hidden sections out, pinned playlists in. Recents stays first.
+     * [added] are this app's own sections (podcasts) by id: at the end unless placed.
+     */
+    fun applyTo(feed: List<HomeShelf>, myPlaylistTitle: String, added: Map<String, HomeShelf> = emptyMap()): List<HomeShelf> {
+        val extra = added.filter { (id, shelf) -> id !in hidden && shelf.items.isNotEmpty() }
+        if (untouched) return feed + extra.values
         val playlistId = HomeSection.MY_PLAYLIST.id
-        val regular = feed.map { HomeSection.idFor(it) to it }
+        val regular = feed.map { HomeSection.idFor(it) to it } + extra.toList()
         val recents = regular.filter { it.first == HomeSection.RECENTS.id }.map { it.second }
         val custom = playlists.takeIf { isVisible(playlistId) }?.let {
             playlistId to HomeShelf(myPlaylistTitle, it.map(HomePlaylist::asCard))
@@ -137,7 +152,7 @@ data class HomeLayout(
     fun editorOrder(feed: List<HomeShelf>): List<String> {
         val playlistId = HomeSection.MY_PLAYLIST.id
         val initial = if (playlistId in order) order else listOf(playlistId) + order
-        return (initial + feed.map(HomeSection::idFor) + hidden)
+        return (initial + feed.map(HomeSection::idFor) + HomeSection.PODCASTS.map { it.id } + hidden)
             .distinct().filterNot { it == HomeSection.RECENTS.id }
     }
 }
@@ -156,6 +171,9 @@ object HomeLayoutPreferences {
 
     /** The pinned playlists' heading, resolved in composition so it follows the app's language. */
     var myPlaylistTitle: @Composable () -> String = { HomeSection.MY_PLAYLIST.english }
+
+    /** This app's own sections' headings (podcasts), resolved the same way. */
+    var sectionTitle: @Composable (HomeSection) -> String = { it.english }
 
     fun install(read: () -> String?, write: (String) -> Unit) {
         this.read = read
@@ -192,8 +210,74 @@ object HomeLayoutPreferences {
 internal fun arrangedHomeFeed(feed: List<HomeShelf>): List<HomeShelf> {
     val layout by HomeLayoutPreferences.layout.collectAsStateWithLifecycle()
     val title = HomeLayoutPreferences.myPlaylistTitle()
-    return remember(feed, layout, title) {
+    val podcasts by HomePodcasts.shelves.collectAsStateWithLifecycle()
+    val titles = HomeSection.PODCASTS.associateWith { HomeLayoutPreferences.sectionTitle(it) }
+    val wanted = HomeSection.PODCASTS.filter { it.id !in layout.hidden }.toSet()
+    val signedIn = com.music.bitchord.data.innertube.Innertube.cookie != null
+    // Asked again when a section is switched on, on sign-in or out, and when the feed reloads.
+    LaunchedEffect(wanted, signedIn, feed.firstOrNull()?.title) { HomePodcasts.refresh(wanted, signedIn) }
+    val added = remember(podcasts, titles) {
+        podcasts.mapNotNull { (section, items) -> titles[section]?.let { section.id to HomeShelf(it, items) } }.toMap()
+    }
+    return remember(feed, layout, title, added) {
         HomeLayoutPreferences.sawFeed(feed)
-        layout.applyTo(feed, title)
+        layout.applyTo(feed, title, added)
     }
 }
+
+/** KO: the podcast sections' cards, asked of YouTube Music only for the sections shown. */
+object HomePodcasts {
+    private val _shelves = MutableStateFlow<Map<HomeSection, List<ShelfItem>>>(emptyMap())
+    val shelves: StateFlow<Map<HomeSection, List<ShelfItem>>> = _shelves.asStateFlow()
+    private var loadedAt = 0L
+    private var loadedFor: Pair<Set<HomeSection>, Boolean>? = null
+
+    suspend fun refresh(wanted: Set<HomeSection>, signedIn: Boolean) {
+        val key = wanted to signedIn
+        // A feed reload within a few minutes doesn't ask again.
+        if (key == loadedFor && System.currentTimeMillis() - loadedAt < 5 * 60_000) return
+        if (wanted.isEmpty()) {
+            _shelves.value = emptyMap()
+            loadedFor = key
+            return
+        }
+        val next = HashMap<HomeSection, List<ShelfItem>>()
+        if (HomeSection.PODCAST_CONTINUE in wanted || HomeSection.PODCAST_POPULAR in wanted) {
+            YtMusicRepository.podcastsPage().getOrNull()?.let { page ->
+                val (continuing, recommended) = podcastCards(page)
+                if (signedIn) next[HomeSection.PODCAST_CONTINUE] = continuing
+                next[HomeSection.PODCAST_POPULAR] = recommended
+            }
+        }
+        if (signedIn && HomeSection.PODCAST_SUBSCRIBED in wanted) {
+            YtMusicRepository.libraryPodcasts().getOrNull()?.let { shows ->
+                // The library's automatic lists (new episodes, saved for later) are not shows.
+                next[HomeSection.PODCAST_SUBSCRIBED] = shows.filter { it.browseId?.startsWith("MPSP") == true }
+            }
+        }
+        _shelves.value = next.filterKeys { it in wanted }
+        loadedAt = System.currentTimeMillis()
+        loadedFor = key
+    }
+}
+
+/**
+ * Episodes part-way heard, wherever the podcasts page lists them, and the shows
+ * it recommends: the first shelf of shows (YouTube's own pick for this account).
+ */
+internal fun podcastCards(page: List<PodcastShelf>): Pair<List<ShelfItem>, List<ShelfItem>> {
+    val continuing = page.flatMap { it.items }.filter { (it.progress ?: 0) in 1..97 }
+        .map { it.item }.distinctBy { it.videoId }
+    val recommended = page.firstOrNull { shelf -> shelf.items.any { it.item.browseId?.startsWith("MPSP") == true } }
+        ?.items?.map { it.item }?.filter { it.browseId?.startsWith("MPSP") == true }.orEmpty()
+    return continuing to recommended
+}
+
+/** KO: Home's shelf, for this app's own pages in the app module (the charts). */
+@Composable
+fun KoShelf(
+    shelf: HomeShelf,
+    onItemClick: (ShelfItem) -> Unit,
+    currentSong: com.music.bitchord.data.model.Song? = null,
+    isPlaying: Boolean = false,
+) = Shelf(shelf = shelf, onItemClick = onItemClick, currentSong = currentSong, isPlaying = isPlaying)

@@ -1,0 +1,183 @@
+package com.music.bitchord.ui.components
+
+// KO: YouTube Music's charts at the top of Explore, for a country the listener picks
+// (South Korea until they pick another; the choice is kept).
+
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.R
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.innertube.ChartCountry
+import com.music.bitchord.data.model.HomeShelf
+import com.music.bitchord.data.model.ShelfItem
+import com.music.bitchord.ui.screens.KoShelf
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.Locale
+
+/** Where the charts stand: the country shown, its shelves, and the countries on offer. */
+object KoCharts {
+    const val PREFS = "bitchord_settings"
+    const val KEY_COUNTRY = "ko_chart_country"
+    const val DEFAULT_COUNTRY = "KR"
+    const val WORLD = "ZZ"
+
+    sealed interface State {
+        data object Loading : State
+        data class Failed(val message: String) : State
+        data class Ready(val shelves: List<HomeShelf>) : State
+    }
+
+    val country = MutableStateFlow<String?>(null)
+    val state = MutableStateFlow<State>(State.Loading)
+    val countries = MutableStateFlow<List<ChartCountry>>(emptyList())
+    val pickerOpen = MutableStateFlow(false)
+    private var loaded: String? = null
+
+    fun stored(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_COUNTRY, null) ?: DEFAULT_COUNTRY
+
+    fun choose(context: Context, code: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_COUNTRY, code).apply()
+        country.value = code
+        pickerOpen.value = false
+    }
+
+    suspend fun load(code: String, force: Boolean = false) {
+        if (!force && loaded == code && state.value is State.Ready) return
+        state.value = State.Loading
+        YtMusicRepository.charts(code).fold(
+            onSuccess = { page ->
+                if (page.countries.isNotEmpty()) countries.value = page.countries
+                state.value = State.Ready(page.shelves)
+                loaded = code
+            },
+            onFailure = { state.value = State.Failed(it.message.orEmpty()) },
+        )
+    }
+
+    /** The country's name: as YouTube's menu wrote it, else as this phone names it. */
+    fun name(code: String, world: String, locale: Locale): String {
+        if (code == WORLD) return world
+        countries.value.firstOrNull { it.code == code }?.name?.let { return it }
+        return Locale("", code).getDisplayCountry(locale).ifBlank { code }
+    }
+}
+
+/** Explore's rows for the charts: a heading with the country, then the chart shelves. */
+fun chartRows(onItemClick: (ShelfItem) -> Unit): LazyListScope.() -> Unit = {
+    item(key = "ko-charts-head") { ChartsHeading() }
+    item(key = "ko-charts-body") { ChartsBody(onItemClick) }
+}
+
+@Composable
+private fun ChartsHeading() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val country by KoCharts.country.collectAsStateWithLifecycle()
+    val code = country ?: KoCharts.stored(context).also { KoCharts.country.value = it }
+    val countries by KoCharts.countries.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
+    val world = stringResource(R.string.ko_charts_world)
+    val label = remember(code, countries, locale, world) { KoCharts.name(code, world, locale) }
+    LaunchedEffect(code) { KoCharts.load(code) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.ko_charts),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.clickable { KoCharts.pickerOpen.value = true },
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                Icon(
+                    Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.ko_charts_pick_country),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChartsBody(onItemClick: (ShelfItem) -> Unit) {
+    val state by KoCharts.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    when (val current = state) {
+        KoCharts.State.Loading -> Text(
+            text = "…",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 24.dp),
+        )
+        is KoCharts.State.Failed -> MessageState(
+            stringResource(R.string.ko_charts_failed),
+            actionLabel = stringResource(R.string.ko_charts_retry),
+            onAction = { KoCharts.country.value?.let { code -> scope.launch { KoCharts.load(code, force = true) } } },
+        )
+        is KoCharts.State.Ready -> androidx.compose.foundation.layout.Column {
+            current.shelves.forEach { shelf -> KoShelf(shelf = shelf, onItemClick = onItemClick) }
+        }
+    }
+}
+
+/** The country picker, hosted with the other KO windows. */
+@Composable
+internal fun ChartsCountryHost() {
+    val open by KoCharts.pickerOpen.collectAsStateWithLifecycle()
+    if (!open) return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val current by KoCharts.country.collectAsStateWithLifecycle()
+    val countries by KoCharts.countries.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
+    val world = stringResource(R.string.ko_charts_world)
+    // Korea and the world first, then the rest by name as this phone sorts it.
+    val codes = remember(countries, locale) {
+        val names = countries.map { it.code }.ifEmpty { listOf(KoCharts.DEFAULT_COUNTRY, KoCharts.WORLD) }
+        val first = listOf(KoCharts.DEFAULT_COUNTRY, KoCharts.WORLD).filter { it in names }
+        val collator = java.text.Collator.getInstance(locale)
+        first + names.filterNot { it in first }.sortedWith(compareBy(collator) { KoCharts.name(it, world, locale) })
+    }
+    KoWindow(title = stringResource(R.string.ko_charts_pick_country), onBack = { KoCharts.pickerOpen.value = false }) {
+        windowCard(rows = codes, key = { it }) { code ->
+            WindowChoice(label = KoCharts.name(code, world, locale), checked = code == current) {
+                KoCharts.choose(context, code)
+            }
+        }
+    }
+}

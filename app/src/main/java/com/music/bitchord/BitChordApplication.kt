@@ -172,6 +172,16 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             com.music.bitchord.ui.screens.HomeLayoutPreferences.myPlaylistTitle = {
                 androidx.compose.ui.res.stringResource(R.string.ko_home_my_playlists)
             }
+            com.music.bitchord.ui.screens.HomeLayoutPreferences.sectionTitle = { section ->
+                androidx.compose.ui.res.stringResource(
+                    when (section) {
+                        com.music.bitchord.ui.screens.HomeSection.PODCAST_CONTINUE -> R.string.ko_home_podcast_continue
+                        com.music.bitchord.ui.screens.HomeSection.PODCAST_SUBSCRIBED -> R.string.ko_home_podcast_subscribed
+                        com.music.bitchord.ui.screens.HomeSection.PODCAST_POPULAR -> R.string.ko_home_podcast_popular
+                        else -> R.string.ko_home_my_playlists
+                    },
+                )
+            }
             com.music.bitchord.ui.screens.HomeLayoutPreferences.install(
                 read = { homePrefs.getString("ko_home_layout_v1", null) },
                 write = { homePrefs.edit().putString("ko_home_layout_v1", it).apply() },

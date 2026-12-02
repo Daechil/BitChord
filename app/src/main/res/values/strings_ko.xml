@@ -734,4 +734,12 @@ Adding: %4$s
     <string name="ko_home_playlist_signin">Sign in to choose from your library</string>
     <string name="ko_home_playlist_spotify_connect">Connect Spotify to choose from your library</string>
     <string name="ko_home_reset">Restore the default layout</string>
+    <string name="ko_charts">Charts</string>
+    <string name="ko_charts_world">Worldwide</string>
+    <string name="ko_charts_pick_country">Choose a country</string>
+    <string name="ko_charts_failed">Couldn\'t load the charts.</string>
+    <string name="ko_charts_retry">Try again</string>
+    <string name="ko_home_podcast_continue">Continue listening</string>
+    <string name="ko_home_podcast_subscribed">Your podcasts</string>
+    <string name="ko_home_podcast_popular">Recommended podcasts</string>
 </resources>

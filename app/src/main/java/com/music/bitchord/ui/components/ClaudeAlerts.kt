@@ -197,6 +197,7 @@ fun ClaudeAlerts(
     }
     // KO: Settings › 홈 화면 섹션.
     HomeLayoutHost()
+    ChartsCountryHost()
     val showFloating by KoAlerts.floatingSettings.collectAsStateWithLifecycle()
     if (showFloating) {
         FloatingLyricsWindow(onDismiss = { KoAlerts.floatingSettings.value = false })

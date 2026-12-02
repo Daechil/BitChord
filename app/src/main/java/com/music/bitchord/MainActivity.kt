@@ -165,6 +165,7 @@ import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.ui.AddonBlockedAlert
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.ThemeMode
+import com.music.bitchord.ui.components.chartRows
 import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
@@ -3681,6 +3682,14 @@ private fun BitChordApp(
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
                                 contentPadding = listPadding,
+                                koHeader = chartRows { item ->
+                                    item.videoId?.let { videoId ->
+                                        playRadio(
+                                            Song(videoId, item.title, InnertubeParser.artistFromSubtitle(item.subtitle), item.thumbnailUrl, isVideo = item.isVideo),
+                                            QueueSource(item.title, PlaybackSourceType.EXPLORE, "FEmusic_charts"),
+                                        )
+                                    } ?: item.browseId?.let { viewModel.openDetail(it, item.title, item.subtitle, item.thumbnailUrl) }
+                                },
                             )
                             TAB_SEARCH -> SearchScreen(
                                 query = query,

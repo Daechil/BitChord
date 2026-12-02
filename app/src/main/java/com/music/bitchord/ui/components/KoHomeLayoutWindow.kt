@@ -81,8 +81,10 @@ private fun HomeLayoutWindow(onDismiss: () -> Unit) {
     val titles = remember(feed) { feed.associate { HomeSection.idFor(it) to it.title } }
     val korean = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "ko"
     val myPlaylists = stringResource(R.string.ko_home_my_playlists)
+    val podcastLabels = HomeSection.PODCASTS.associate { it.id to HomeLayoutPreferences.sectionTitle(it) }
     fun label(id: String): String = when {
         id == HomeSection.MY_PLAYLIST.id -> myPlaylists
+        id in podcastLabels -> podcastLabels.getValue(id)
         titles[id] != null -> titles.getValue(id)
         else -> HomeSection.of(id)?.let { if (korean) it.korean else it.english } ?: id.removePrefix("feed:")
     }

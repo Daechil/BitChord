@@ -1857,7 +1857,106 @@ object InnertubeParser {
      * "Daily Top Music Videos".
      */
     private val VIDEO_WORD = Regex("""\bvideos?\b""", RegexOption.IGNORE_CASE)
+
+    // ---- KO: charts and podcasts ----------------------------------------------
+
+    /**
+     * KO: the charts page's shelves. Unlike Home's reading, a ranked row that opens
+     * a page (an album, a podcast) is kept, and video-chart playlists are kept
+     * (they are the charts). A ranked row says its place first: "#1 · …".
+     */
+    fun parseChartShelves(response: JsonObject): List<HomeShelf> = sectionContents(response).mapNotNull { section ->
+        val carousel = section.o("musicCarouselShelfRenderer") ?: return@mapNotNull null
+        val title = carousel.o("header").o("musicCarouselShelfBasicHeaderRenderer").o("title").runs()
+        val items = carousel.a("contents").orEmpty().mapNotNull { item ->
+            parseTwoRowItem(item.o("musicTwoRowItemRenderer"))
+                ?: item.o("musicResponsiveListItemRenderer")?.let { row ->
+                    val parsed = parseResponsiveListItem(row)?.let { song ->
+                        ShelfItem(song.title, song.artist, song.thumbnailUrl, song.videoId, null, isVideo = song.isVideo)
+                    } ?: parseArtistRow(row) ?: parseBrowseRow(row)
+                    val rank = row.o("customIndexColumn").o("musicCustomIndexColumnRenderer").o("text").runs()
+                    parsed?.let { if (rank.isBlank()) it else it.copy(subtitle = listOf("#$rank", it.subtitle).filter(String::isNotBlank).joinToString(" · ")) }
+                }
+        }
+        if (title.isBlank() || items.isEmpty()) null else HomeShelf(title, items)
+    }
+
+    /** A list row that only opens a page: an album or a podcast in a chart. */
+    private fun parseBrowseRow(renderer: JsonObject): ShelfItem? {
+        val browseId = renderer.o("navigationEndpoint").o("browseEndpoint").s("browseId") ?: return null
+        val columns = renderer.a("flexColumns").orEmpty()
+        val title = columns.getOrNull(0).o("musicResponsiveListItemFlexColumnRenderer").o("text").runs()
+        if (title.isBlank()) return null
+        val subtitle = columns.drop(1).map { it.o("musicResponsiveListItemFlexColumnRenderer").o("text").runs() }
+            .filter(String::isNotBlank).joinToString(" • ")
+        val thumbnails = renderer.o("thumbnail").o("musicThumbnailRenderer").o("thumbnail").a("thumbnails")
+        return ShelfItem(title, subtitle, thumbnails.best(), videoId = null, browseId = browseId)
+    }
+
+    /**
+     * KO: the countries the charts page offers, as its country menu lists them: each
+     * option's name joined by its entity key to the mutation that carries its code.
+     */
+    fun parseChartCountries(response: JsonObject): List<ChartCountry> {
+        val codes = response.o("frameworkUpdates").o("entityBatchUpdate").a("mutations").orEmpty().mapNotNull { m ->
+            val choice = m.o("payload").o("musicFormBooleanChoice") ?: return@mapNotNull null
+            val code = choice.s("opaqueToken") ?: return@mapNotNull null
+            Triple(m.s("entityKey"), code, choice["selected"]?.toString() == "true")
+        }
+        val names = HashMap<String, String>()
+        fun walk(el: JsonElement?) {
+            when (el) {
+                is JsonObject -> {
+                    el.o("musicMultiSelectMenuItemRenderer")?.let { item ->
+                        val key = item.s("formItemEntityKey")
+                        val name = item.o("title").runs()
+                        if (key != null && name.isNotBlank()) names[java.net.URLDecoder.decode(key, "UTF-8")] = name
+                    }
+                    el.values.forEach(::walk)
+                }
+                is JsonArray -> el.forEach(::walk)
+                else -> Unit
+            }
+        }
+        walk(response.o("contents"))
+        return codes.map { (key, code, selected) ->
+            ChartCountry(code, key?.let { names[java.net.URLDecoder.decode(it, "UTF-8")] }, selected)
+        }.distinctBy { it.code }
+    }
+
+    /**
+     * KO: the podcasts page. Shows come as cards; episodes ([parseMultiRowListItem])
+     * as playable cards credited to their show, each with how far it was played.
+     */
+    fun parsePodcastShelves(response: JsonObject): List<PodcastShelf> = sectionContents(response).mapNotNull { section ->
+        val carousel = section.o("musicCarouselShelfRenderer") ?: return@mapNotNull null
+        val title = carousel.o("header").o("musicCarouselShelfBasicHeaderRenderer").o("title").runs()
+        val items = carousel.a("contents").orEmpty().mapNotNull { item ->
+            parseTwoRowItem(item.o("musicTwoRowItemRenderer"))?.let { PodcastItem(it, null) }
+                ?: item.o("musicMultiRowListItemRenderer")?.let { row ->
+                    parseMultiRowListItem(row, null)?.let { song ->
+                        val progress = row.o("playbackProgress").o("musicPlaybackProgressRenderer")
+                            .s("playbackProgressPercentage")?.toIntOrNull()
+                        PodcastItem(ShelfItem(song.title, song.artist, song.thumbnailUrl, song.videoId, null), progress)
+                    }
+                }
+        }
+        if (title.isBlank() || items.isEmpty()) null else PodcastShelf(title, items)
+    }
+
+    private fun sectionContents(response: JsonObject): List<JsonElement> = response.o("contents")
+        .o("singleColumnBrowseResultsRenderer").a("tabs")?.firstOrNull()
+        .o("tabRenderer").o("content").o("sectionListRenderer").a("contents")
+        .orEmpty()
 }
+
+/** KO: one of the charts' countries; [code] is what the page takes ("KR", "ZZ" for the world). */
+data class ChartCountry(val code: String, val name: String?, val selected: Boolean = false)
+
+/** KO: a card on the podcasts page; [progress] is the percent of an episode already heard. */
+data class PodcastItem(val item: ShelfItem, val progress: Int?)
+
+data class PodcastShelf(val title: String, val items: List<PodcastItem>)
 
 // ---- Tiny JSON navigation helpers (null-safe, never throw) ------------------
 

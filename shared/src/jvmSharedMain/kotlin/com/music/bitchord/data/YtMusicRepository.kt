@@ -1051,6 +1051,28 @@ object YtMusicRepository {
         libraryItemsPaged(LIBRARY_PLAYLISTS)
     }
 
+    /** KO: one country's charts page: its shelves and every country it offers. */
+    data class ChartsPage(
+        val shelves: List<HomeShelf>,
+        val countries: List<com.music.bitchord.data.innertube.ChartCountry>,
+    )
+
+    /** KO: YouTube Music's charts for [country] ("KR", "US", "ZZ" for the world). */
+    suspend fun charts(country: String): Result<ChartsPage> = call("charts:$country") {
+        val response = Innertube.browseWithForm("FEmusic_charts", listOf(country))
+        ChartsPage(InnertubeParser.parseChartShelves(response), InnertubeParser.parseChartCountries(response))
+    }
+
+    /** KO: the podcasts page — recommended shows and, signed in, the episodes being heard. */
+    suspend fun podcastsPage(): Result<List<com.music.bitchord.data.innertube.PodcastShelf>> = call("podcasts") {
+        InnertubeParser.parsePodcastShelves(Innertube.browse("FEmusic_podcasts"))
+    }
+
+    /** KO: the podcasts this account follows (signed in only). */
+    suspend fun libraryPodcasts(): Result<List<ShelfItem>> = call("libraryPodcasts") {
+        libraryItemsPaged("FEmusic_library_non_music_audio_list")
+    }
+
     /** Creates a playlist, optionally seeded with [videoIds]; returns its id. */
     suspend fun createPlaylist(
         title: String,

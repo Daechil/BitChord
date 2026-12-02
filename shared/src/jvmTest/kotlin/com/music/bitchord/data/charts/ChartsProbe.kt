@@ -84,6 +84,15 @@ class ChartsProbe {
                 "first: ${shelf.items.take(2).joinToString { "${it.title.take(40)} [${it.videoId ?: it.browseId}]" }}\n")
         }
         out.append("\n")
+        val P = com.music.bitchord.data.innertube.InnertubeParser
+        P.parseChartShelves(response).forEach { shelf ->
+            out.append("- chart \"${shelf.title}\" ${shelf.items.size}: ${shelf.items.take(3).joinToString { "${it.title.take(30)} (${it.subtitle.take(30)})" }}\n")
+        }
+        P.parseChartCountries(response).let { c -> out.append("countries ${c.size}: ${c.take(6)}\n") }
+        P.parsePodcastShelves(response).forEach { shelf ->
+            out.append("- podcast \"${shelf.title}\" ${shelf.items.size}: ${shelf.items.take(2).joinToString { "${it.item.title.take(30)} p=${it.progress}" }}\n")
+        }
+        out.append("\n")
         // The country choices: framework mutations carry each one's token and whether it is picked.
         val mutations = response.o("frameworkUpdates").o("entityBatchUpdate").a("mutations").orEmpty()
         out.append("mutations: ${mutations.size}\n\n")

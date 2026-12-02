@@ -553,6 +553,18 @@ object Innertube {
         }
 
     /**
+     * KO: a browse page with a form choice, the way YouTube Music's charts take
+     * their country (`formData.selectedValues`, e.g. ["KR"], or ["ZZ"] for global).
+     */
+    suspend fun browseWithForm(browseId: String, selectedValues: List<String>): JsonObject =
+        postMusic("browse") {
+            put("browseId", browseId)
+            putJsonObject("formData") {
+                putJsonArray("selectedValues") { selectedValues.forEach { add(it) } }
+            }
+        }
+
+    /**
      * The same page as [browse], asked as the Android Music client.
      *
      * YouTube Music only hands out its timed lyrics to the mobile clients: the

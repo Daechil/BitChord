@@ -713,4 +713,24 @@
     <string name="ko_font_system_subtitle">SF Pro 대신 휴대폰에 설정된 글꼴로 보여요. 한글과 영어가 같은 글꼴로 나와요</string>
     <string name="ko_independent_volume">앱 내 볼륨</string>
     <string name="ko_independent_volume_subtitle">플레이어의 볼륨 막대가 휴대폰 미디어 볼륨은 그대로 두고 Griffin 소리만 따로 조절해요</string>
+    <string name="ko_home_sections">홈 화면 섹션</string>
+    <string name="ko_home_sections_subtitle">홈 화면의 섹션을 보이기·숨기기·순서 바꾸기 하고, 내 플레이리스트를 고정해요</string>
+    <string name="ko_home_sections_header">섹션</string>
+    <string name="ko_home_sections_footer">최근 재생은 항상 맨 위에 있어요. 홈에 아직 나오지 않은 섹션은 한 번 나온 뒤에 여기에 보여요.</string>
+    <string name="ko_home_move_up">%1$s 위로</string>
+    <string name="ko_home_move_down">%1$s 아래로</string>
+    <string name="ko_home_my_playlists">내 플레이리스트</string>
+    <string name="ko_home_my_playlists_footer">고정한 플레이리스트는 홈에 한 섹션으로 모여 보여요. 누르면 고정을 풀어요.</string>
+    <string name="ko_home_playlist_add">플레이리스트 추가</string>
+    <string name="ko_home_playlist_link">링크로 추가</string>
+    <string name="ko_home_playlist_link_hint">YouTube Music 또는 Spotify 플레이리스트 링크</string>
+    <string name="ko_home_playlist_link_invalid">YouTube Music이나 Spotify 플레이리스트 링크가 아니에요</string>
+    <string name="ko_home_playlist_link_failed">플레이리스트를 열 수 없어요. 링크와 공유 설정을 확인해 주세요.</string>
+    <string name="ko_home_playlist_added">추가했어요</string>
+    <string name="ko_home_playlist_youtube">YouTube Music 보관함</string>
+    <string name="ko_home_playlist_spotify">Spotify 보관함</string>
+    <string name="ko_home_playlist_none">여기에는 플레이리스트가 없어요</string>
+    <string name="ko_home_playlist_signin">로그인하면 보관함에서 고를 수 있어요</string>
+    <string name="ko_home_playlist_spotify_connect">Spotify를 연결하면 보관함에서 고를 수 있어요</string>
+    <string name="ko_home_reset">기본 배치로 되돌리기</string>
 </resources>

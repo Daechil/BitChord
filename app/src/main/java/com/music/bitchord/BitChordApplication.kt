@@ -166,6 +166,15 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // After AppSettings: fetches Automix's models as soon as Automix is on,
         // rather than waiting for the first song it would mix.
         com.music.bitchord.playback.smart.AutomixModels.install(this)
+        // KO: the home layout (sections hidden, reordered, playlists pinned), kept in the settings file.
+        run {
+            val homePrefs = getSharedPreferences("bitchord_settings", MODE_PRIVATE)
+            com.music.bitchord.ui.screens.HomeLayoutPreferences.myPlaylistTitle = getString(R.string.ko_home_my_playlists)
+            com.music.bitchord.ui.screens.HomeLayoutPreferences.install(
+                read = { homePrefs.getString("ko_home_layout_v1", null) },
+                write = { homePrefs.edit().putString("ko_home_layout_v1", it).apply() },
+            )
+        }
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again.
         com.music.bitchord.data.sources.addon.AddonAuth.init(this)

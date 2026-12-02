@@ -399,6 +399,7 @@ GitHub Actions의 **`Korean build (arm64)`** 워크플로가 빌드하고 릴리
 
 - **[kushagrasinghx/BitChord](https://github.com/kushagrasinghx/BitChord)**: 이 포크의 바탕이 된 원본 앱이에요. 마음에 드셨다면 [원작자를 후원](https://ko-fi.com/kushagrasinghx)해 주세요.
 - **[kkorii03/BitChord](https://github.com/kkorii03/BitChord)**: 노래 해석 화면, 이어폰 연결 시 재생, 잠금화면 가사를 이 포크에서 가져와 옮겼어요.
+- **[04pril/Laya](https://github.com/04pril/Laya)** (GPL-3.0): 홈 화면 섹션 편집, 휴대폰 글꼴, 앱 내 볼륨을 이 포크를 참고해 만들었어요.
 - 가사 제공처와 그 밖의 크레딧은 [원본 README](https://github.com/kushagrasinghx/BitChord#features)에 있어요.
 
 ## 고지 및 라이선스

@@ -714,4 +714,24 @@ Adding: %4$s
     <string name="ko_font_system_subtitle">Shows text in your phone\'s own font instead of SF Pro — Korean and English in one typeface</string>
     <string name="ko_independent_volume">In-app volume</string>
     <string name="ko_independent_volume_subtitle">The player\'s volume bar sets Griffin\'s own level inside your phone\'s media volume, which it leaves alone</string>
+    <string name="ko_home_sections">Home sections</string>
+    <string name="ko_home_sections_subtitle">Show, hide and reorder the sections on Home, and pin your own playlists</string>
+    <string name="ko_home_sections_header">Sections</string>
+    <string name="ko_home_sections_footer">Recents always stays at the top. Sections Home hasn\'t shown yet appear here once it has.</string>
+    <string name="ko_home_move_up">Move %1$s up</string>
+    <string name="ko_home_move_down">Move %1$s down</string>
+    <string name="ko_home_my_playlists">My playlists</string>
+    <string name="ko_home_my_playlists_footer">Pinned playlists show as one section on Home. Tap one to take it off.</string>
+    <string name="ko_home_playlist_add">Add playlists</string>
+    <string name="ko_home_playlist_link">Add from a link</string>
+    <string name="ko_home_playlist_link_hint">YouTube Music or Spotify playlist link</string>
+    <string name="ko_home_playlist_link_invalid">That isn\'t a YouTube Music or Spotify playlist link</string>
+    <string name="ko_home_playlist_link_failed">Couldn\'t open that playlist. Check the link and that it\'s shared.</string>
+    <string name="ko_home_playlist_added">Added</string>
+    <string name="ko_home_playlist_youtube">YouTube Music library</string>
+    <string name="ko_home_playlist_spotify">Spotify library</string>
+    <string name="ko_home_playlist_none">No playlists here</string>
+    <string name="ko_home_playlist_signin">Sign in to choose from your library</string>
+    <string name="ko_home_playlist_spotify_connect">Connect Spotify to choose from your library</string>
+    <string name="ko_home_reset">Restore the default layout</string>
 </resources>

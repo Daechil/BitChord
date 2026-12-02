@@ -158,6 +158,8 @@ fun HomeScreen(
 ) {
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
+    // KO: the home layout the listener set (Settings › 홈 화면 섹션).
+    val arrangedFeed = arrangedHomeFeed((state as? UiState.Success)?.data.orEmpty())
     CompositionLocalProvider(
         LocalArtworkMotion provides (artworkMotion && feedReady),
         LocalArtworkImages provides feedReady,
@@ -228,7 +230,8 @@ fun HomeScreen(
                         recentlyPlayedSkeleton()
                     }
                     itemsIndexedShelves(
-                        shelves = state.data,
+                        // KO: hidden sections out, the listener's order, pinned playlists in.
+                        shelves = arrangedFeed,
                         onMoodClick = onMoodClick,
                         onMoodsShowAll = onMoodsShowAll,
                         onItemClick = onItemClick,

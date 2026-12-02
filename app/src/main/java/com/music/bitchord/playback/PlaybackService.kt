@@ -7742,7 +7742,8 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness)
+            // KO: each player's own reverb, picked by its equaliser so no signature changes.
+            val dspChain = DspChain(spatial, equalizer, transition, loudness, reverbFor(equalizer))
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -8015,6 +8016,7 @@ class PlaybackService : MediaLibraryService() {
         applySettings(newSpare)
         newActive.repeatMode = repeatMode
         applyEqualizer()
+        applyReverb()
         applySpatialAudioEnabled()
         if (items.isNotEmpty()) {
             newActive.setMediaItems(items, index.coerceIn(items.indices), position)
@@ -8240,6 +8242,10 @@ class PlaybackService : MediaLibraryService() {
                 AppSettings.equalizerBands,
             ) { }.collect { applyEqualizer() }
         }
+        // KO: the reverb's switch and room, from Settings and the player's output sheet.
+        scope.launch {
+            combine(AppSettings.reverbEnabled, AppSettings.reverb) { _, _ -> }.collect { applyReverb() }
+        }
     }
 
     /**
@@ -8255,6 +8261,24 @@ class PlaybackService : MediaLibraryService() {
      * the make-up attenuation walks the whole response ([EqCurve]), and the
      * audio thread is the one place that must not do that.
      */
+    /**
+     * KO: one reverb per player, like the equalisers, so a crossfade's two halves sit
+     * in the same room and the idle player's tail never leaks into the active one.
+     */
+    private val reverbA = com.music.bitchord.playback.ReverbProcessor()
+    private val reverbB = com.music.bitchord.playback.ReverbProcessor()
+
+    private fun reverbFor(equalizer: EqualizerProcessor) =
+        if (equalizer === equalizerProcessorA) reverbA else reverbB
+
+    /** KO: aims both reverbs at the listener's switch and room. */
+    private fun applyReverb() {
+        val enabled = AppSettings.reverbEnabled.value
+        val settings = AppSettings.reverb.value
+        reverbA.setTarget(enabled, settings)
+        reverbB.setTarget(enabled, settings)
+    }
+
     private fun applyEqualizer() {
         val enabled = AppSettings.equalizerEnabled.value
         val curve = when (AppSettings.equalizerMode.value) {

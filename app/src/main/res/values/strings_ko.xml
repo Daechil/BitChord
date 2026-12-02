@@ -710,4 +710,22 @@ Adding: %4$s
     <string name="guide_where_replay">Settings › Miscellaneous › Show the getting started guide</string>
     <string name="about_griffin_row">About Griffin</string>
     <string name="about_griffin_subtitle">Version %1$s · Built on BitChord and shared under its GPL-3.0 licence. Tap to open BitChord’s source.</string>
+    <string name="ko_reverb">Reverb</string>
+    <string name="ko_reverb_subtitle">Place the music in a room, hall or cathedral</string>
+    <string name="ko_reverb_preset_room">Room</string>
+    <string name="ko_reverb_preset_hall">Hall</string>
+    <string name="ko_reverb_preset_plate">Plate</string>
+    <string name="ko_reverb_preset_cathedral">Cathedral</string>
+    <string name="ko_reverb_preset_custom">Custom</string>
+    <string name="ko_reverb_decay">Decay</string>
+    <string name="ko_reverb_decay_help">How long the echo takes to fade: how big the room feels.</string>
+    <string name="ko_reverb_pre_delay">Pre-delay</string>
+    <string name="ko_reverb_pre_delay_help">Silence before the echo starts. A longer gap keeps the voice clear and pushes the walls further away.</string>
+    <string name="ko_reverb_damping">Damping</string>
+    <string name="ko_reverb_damping_help">Where the echo starts losing treble. Lower is darker, like soft walls.</string>
+    <string name="ko_reverb_mix">Mix</string>
+    <string name="ko_reverb_mix_help">How much of the room you hear against the original sound.</string>
+    <string name="ko_reverb_width">Width</string>
+    <string name="ko_reverb_width_help">Stereo spread of the echo, from mono to full width.</string>
+    <string name="ko_reverb_reset">Reset to defaults</string>
 </resources>

@@ -40,6 +40,18 @@ interface PlayerHost {
      */
     fun claudeTranslationLive(): Boolean = false
 
+    /**
+     * KO: the reverb's switch for the output sheet's quick row — the same setting as
+     * Settings › 재생 › 리버브. Null where the platform has no reverb (no row is shown).
+     */
+    val reverbEnabled: kotlinx.coroutines.flow.StateFlow<Boolean>? get() = null
+
+    fun setReverbEnabled(value: Boolean) = Unit
+
+    /** KO: the quick row's title and subtitle, in this app's strings. */
+    @Composable
+    fun reverbLabels(): Pair<String, String> = "Reverb" to ""
+
     val settings: PlayerSettingsSource
 
     /** Optional in-process feed; platforms without AutoMix leave it absent. */

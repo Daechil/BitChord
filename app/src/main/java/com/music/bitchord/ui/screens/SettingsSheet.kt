@@ -1627,6 +1627,13 @@ fun SettingsScreen(
                     )
                 }
             }
+            // KO: the reverb (ported from Laya); bypassed like the equaliser in bit-perfect output.
+            val reverbTitle = stringResource(R.string.ko_reverb)
+            row(reverbTitle, "reverb", "room", "hall", "echo", "리버브", "울림", "공간감", "홀") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    com.music.bitchord.ui.components.ReverbSettingsRow(reverbTitle)
+                }
+            }
         }
 
         if (shows(SettingsCategory.CONTENT_PREFERENCES)) SearchableSettingsGroup(search, header = stringResource(R.string.content_preferences)) {

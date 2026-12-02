@@ -709,4 +709,22 @@
     <string name="guide_where_replay">설정 › 기타 › 처음 사용 안내 다시 보기</string>
     <string name="about_griffin_row">Griffin 정보</string>
     <string name="about_griffin_subtitle">버전 %1$s · BitChord를 바탕으로 만들었고, 같은 GPL-3.0 라이선스를 따라요. 누르면 BitChord 원본 코드를 열어요.</string>
+    <string name="ko_reverb">리버브</string>
+    <string name="ko_reverb_subtitle">음악에 방·홀·성당 같은 공간감을 더해요</string>
+    <string name="ko_reverb_preset_room">방</string>
+    <string name="ko_reverb_preset_hall">홀</string>
+    <string name="ko_reverb_preset_plate">플레이트</string>
+    <string name="ko_reverb_preset_cathedral">성당</string>
+    <string name="ko_reverb_preset_custom">직접 설정</string>
+    <string name="ko_reverb_decay">울림 길이</string>
+    <string name="ko_reverb_decay_help">울림이 사라지기까지 걸리는 시간이에요. 길수록 넓은 공간처럼 들려요.</string>
+    <string name="ko_reverb_pre_delay">시작 지연</string>
+    <string name="ko_reverb_pre_delay_help">울림이 시작되기 전의 짧은 틈이에요. 길수록 원래 소리가 또렷하고 벽이 멀게 느껴져요.</string>
+    <string name="ko_reverb_damping">고음 흡수</string>
+    <string name="ko_reverb_damping_help">울림의 고음이 줄어들기 시작하는 지점이에요. 낮을수록 부드러운 벽처럼 어둡게 들려요.</string>
+    <string name="ko_reverb_mix">울림 양</string>
+    <string name="ko_reverb_mix_help">원래 소리에 비해 울림이 얼마나 들릴지 정해요.</string>
+    <string name="ko_reverb_width">넓이</string>
+    <string name="ko_reverb_width_help">울림이 좌우로 퍼지는 정도예요. 0%는 가운데, 100%는 가장 넓어요.</string>
+    <string name="ko_reverb_reset">기본값으로 되돌리기</string>
 </resources>

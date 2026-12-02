@@ -1,14 +1,10 @@
 # KO: rebuilds app/libs/onnxruntime-android-1.28.0-automix.aar, the reduced ONNX
 # Runtime, from native/onnxruntime/required_operators.config — run by hand whenever
-# that config changes (a model was added or replaced). Started by pushing to the
-# `ort-rebuild` branch (a dispatch would need this file on main, and a push to main
-# is a stable release). The AAR comes back as an artifact to commit; this workflow
-# never pushes anything itself.
+# that config changes (a model was added or replaced). The AAR comes back as an
+# artifact to commit; this workflow never pushes anything itself.
 name: Rebuild reduced ONNX Runtime
 
 on:
-  push:
-    branches: [ort-rebuild]
   workflow_dispatch:
 
 jobs:

@@ -497,12 +497,6 @@ object AppSettings {
     // as people expect of a music app (upstream turned this on in 1.9). The switch stays.
     val stopOnTaskRemoved = MutableStateFlow(false)
 
-    /** KO: the app's own reverb, master switch (Settings › 재생 and the player's output sheet). */
-    val reverbEnabled = MutableStateFlow(false)
-
-    /** KO: the reverb's room and level; see [com.music.bitchord.playback.ReverbSettings]. */
-    val reverb = MutableStateFlow(com.music.bitchord.playback.ReverbSettings.DEFAULT)
-
     /** Hides the volume slider on the main player, leaving the rest of the layout to reflow. */
     val hideVolumeBar = MutableStateFlow(false)
 
@@ -1523,8 +1517,6 @@ object AppSettings {
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
         )
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, false)
-        reverbEnabled.value = prefs.getBoolean(KEY_REVERB_ENABLED, false)
-        reverb.value = com.music.bitchord.playback.ReverbSettings.decode(prefs.getString(KEY_REVERB, null))
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
@@ -2100,17 +2092,6 @@ object AppSettings {
     fun setStopOnTaskRemoved(value: Boolean) {
         stopOnTaskRemoved.value = value
         prefs.edit().putBoolean(KEY_STOP_ON_TASK_REMOVED, value).apply()
-    }
-
-    fun setReverbEnabled(value: Boolean) {
-        reverbEnabled.value = value
-        prefs.edit().putBoolean(KEY_REVERB_ENABLED, value).apply()
-    }
-
-    fun setReverb(value: com.music.bitchord.playback.ReverbSettings) {
-        val clamped = value.clamped()
-        reverb.value = clamped
-        prefs.edit().putString(KEY_REVERB, clamped.encode()).apply()
     }
 
     fun setHideVolumeBar(value: Boolean) {
@@ -3534,8 +3515,6 @@ object AppSettings {
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
-    private const val KEY_REVERB_ENABLED = "ko_reverb_enabled"
-    private const val KEY_REVERB = "ko_reverb"
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     private const val KEY_HIDE_STATUS_BAR_IN_PLAYER = "hide_status_bar_in_player"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"

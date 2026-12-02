@@ -36,8 +36,6 @@ class DspChain(
     val equalizer: EqualizerProcessor = EqualizerProcessor(),
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
-    /** KO: after the equaliser, before the transition filter — see [com.music.bitchord.playback.ReverbProcessor]. */
-    val reverb: com.music.bitchord.playback.ReverbProcessor = com.music.bitchord.playback.ReverbProcessor(),
 ) : FloatAudioProcessor {
 
     private var currentSampleRate: Int = 0
@@ -47,7 +45,6 @@ class DspChain(
         this.currentSampleRate = sampleRate
         spatial.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
-        reverb.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
     }
@@ -82,7 +79,6 @@ class DspChain(
 
         spatial.process(block)
         equalizer.process(block)
-        reverb.process(block.samples, block.sampleCount)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
         // see; the loudness stage's limiter is what catches whatever survives.
@@ -93,7 +89,6 @@ class DspChain(
             spatialEnabled = spatial.enabled,
             transitionFiltering = transition.isFiltering,
             echoEngaged = transition.isEchoing,
-            reverbActive = reverb.isActive,
         )
 
         loudness.process(block)
@@ -111,7 +106,6 @@ class DspChain(
         processCounter = 0L
         spatial.reset()
         equalizer.reset()
-        reverb.reset()
         transition.reset()
         loudness.reset()
     }
@@ -127,6 +121,4 @@ internal fun dspNeedsLimiter(
     spatialEnabled: Boolean,
     transitionFiltering: Boolean,
     echoEngaged: Boolean,
-    /** KO: a reverb tail adds energy on top of the dry signal. */
-    reverbActive: Boolean = false,
-): Boolean = equalizerShaping || spatialEnabled || transitionFiltering || echoEngaged || reverbActive
+): Boolean = equalizerShaping || spatialEnabled || transitionFiltering || echoEngaged

@@ -130,12 +130,6 @@ internal fun AudioOutputSheet(
         Spacer(Modifier.height(10.dp))
         VolumeRow(routeKey = outputs)
 
-        // KO: the reverb's quick switch (ported from Laya), above the pipeline row.
-        PlayerPlatform.host.reverbEnabled?.let { flow ->
-            Spacer(Modifier.height(6.dp))
-            ReverbRow(flow)
-        }
-
         Spacer(Modifier.height(6.dp))
         AudioPipelineRow(onClick = onOpenPipeline)
     }
@@ -147,73 +141,6 @@ internal fun AudioOutputSheet(
  * [AudioOutputStatus], so the row states what's actually leaving the phone
  * before anyone taps in for the rest of the chain.
  */
-/**
- * KO: the reverb's switch, within reach of the music rather than a settings page away
- * (from Laya's ReverbRow). It writes the very setting Settings › 재생 › 리버브 does, so the
- * two stay in step; the room itself is tuned there.
- */
-@Composable
-private fun ReverbRow(enabledFlow: kotlinx.coroutines.flow.StateFlow<Boolean>) {
-    val haptics = rememberHaptics()
-    val enabled by enabledFlow.collectAsStateWithLifecycle()
-    val (title, subtitle) = PlayerPlatform.host.reverbLabels()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (enabled) 0.10f else 0.05f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                haptics.play(Haptic.Select)
-                PlayerPlatform.host.setReverbEnabled(!enabled)
-            }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (enabled) 0.16f else 0.08f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.GraphicEq,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = if (enabled) 1f else 0.7f),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Spacer(Modifier.width(13.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = if (enabled) FontWeight.SemiBold else FontWeight.Normal,
-                ),
-                color = Color.White.copy(alpha = if (enabled) 1f else 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.55f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(
-            text = if (enabled) "ON" else "OFF",
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = if (enabled) 0.9f else 0.4f),
-        )
-    }
-}
-
 @Composable
 private fun AudioPipelineRow(onClick: () -> Unit) {
     val haptics = rememberHaptics()

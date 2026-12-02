@@ -31,7 +31,6 @@
          so music files, models, caches and analyses are left out and the paid-for translations fit. -->
     <exclude domain="file" path="beat_this_final0_q8.onnx" />
     <exclude domain="file" path="vocals_umxhq_int8.onnx" />
-    <exclude domain="file" path="UVR_MDXNET_9482.onnx" />
     <exclude domain="file" path="beat_this_int8.onnx" />
     <exclude domain="file" path="downloads" />
     <exclude domain="file" path="offline-hls" />

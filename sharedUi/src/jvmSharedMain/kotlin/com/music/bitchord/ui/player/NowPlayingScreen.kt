@@ -2648,18 +2648,14 @@ fun NowPlayingScreen(
                                 )
                             },
                             translationToggle = {
-                                // KO: karaoke's mic beside the translate disc (from Laya).
-                                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    KaraokeToggleButton(enabled = !lyrics.isNullOrEmpty())
-                                    TranslationToggleButton(
-                                        state = lyricsTranslation.translationState,
-                                        showingTranslation = lyricsTranslation.showingTranslation,
-                                        badge = lyricsTranslation.byClaude,
-                                        onLongClick = lyricsTranslation.retranslate,
-                                        enabled = !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleTranslation,
-                                    )
-                                }
+                                TranslationToggleButton(
+                                    state = lyricsTranslation.translationState,
+                                    showingTranslation = lyricsTranslation.showingTranslation,
+                                    badge = lyricsTranslation.byClaude,
+                                    onLongClick = lyricsTranslation.retranslate,
+                                    enabled = !lyrics.isNullOrEmpty(),
+                                    onClick = lyricsTranslation.toggleTranslation,
+                                )
                             },
                             showMeaningToggle = songMeaningAvailable,
                             meaningToggle = {
@@ -4436,9 +4432,6 @@ fun NowPlayingScreen(
                                         )
                                         Spacer(Modifier.width(10.dp))
                                     }
-                                    // KO: karaoke's mic beside the translate disc (from Laya).
-                                    KaraokeToggleButton(enabled = translateShown && !lyrics.isNullOrEmpty())
-                                    Spacer(Modifier.width(10.dp))
                                     TranslationToggleButton(
                                         state = lyricsTranslation.translationState,
                                         showingTranslation = lyricsTranslation.showingTranslation,

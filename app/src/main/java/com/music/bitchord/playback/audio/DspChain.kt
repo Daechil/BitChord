@@ -38,23 +38,13 @@ class DspChain(
     val loudness: LoudnessProcessor = LoudnessProcessor(),
     /** KO: after the equaliser, before the transition filter — see [com.music.bitchord.playback.ReverbProcessor]. */
     val reverb: com.music.bitchord.playback.ReverbProcessor = com.music.bitchord.playback.ReverbProcessor(),
-    /**
-     * KO: karaoke (from Laya), first in the chain — it reads the vocal off how alike the two
-     * channels are, which spatial widening changes, and the reverb after it then fills the room
-     * with the backing, not the voice that was taken out.
-     */
-    val karaoke: com.music.bitchord.playback.KaraokeProcessor = com.music.bitchord.playback.KaraokeProcessor(),
 ) : FloatAudioProcessor {
-
-    /** KO: the next block's position in its track, µs, as the sink knows it; lines karaoke's stems up. */
-    var blockMediaTimeUs: Long = com.music.bitchord.playback.KaraokeProcessor.TIME_UNKNOWN
 
     private var currentSampleRate: Int = 0
     private var processCounter: Long = 0L
 
     override fun configure(sampleRate: Int, channelCount: Int) {
         this.currentSampleRate = sampleRate
-        karaoke.configure(sampleRate, channelCount)
         spatial.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
         reverb.configure(sampleRate, channelCount)
@@ -64,7 +54,6 @@ class DspChain(
 
     /** A new track has begun gaplessly on this sink; see [LoudnessProcessor.onStreamBoundary]. */
     fun onStreamBoundary() {
-        karaoke.onStreamBoundary()
         loudness.onStreamBoundary()
     }
 
@@ -91,7 +80,6 @@ class DspChain(
             }
         }
 
-        karaoke.process(block.samples, block.sampleCount, blockMediaTimeUs)
         spatial.process(block)
         equalizer.process(block)
         reverb.process(block.samples, block.sampleCount)
@@ -121,7 +109,6 @@ class DspChain(
 
     override fun reset() {
         processCounter = 0L
-        karaoke.reset()
         spatial.reset()
         equalizer.reset()
         reverb.reset()

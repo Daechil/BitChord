@@ -727,10 +727,4 @@
     <string name="ko_reverb_width">넓이</string>
     <string name="ko_reverb_width_help">울림이 좌우로 퍼지는 정도예요. 0%는 가운데, 100%는 가장 넓어요.</string>
     <string name="ko_reverb_reset">기본값으로 되돌리기</string>
-    <string name="ko_karaoke_sing_along">노래방 모드</string>
-    <string name="ko_karaoke_restore_vocals">목소리 되돌리기</string>
-    <string name="ko_karaoke_level">목소리 줄이기 정도</string>
-    <string name="ko_karaoke_mono">모노 음원이라 목소리를 뺄 수 없어요</string>
-    <string name="ko_karaoke_remote">노래방 모드는 이 휴대폰에서 재생할 때만 쓸 수 있어요</string>
-    <string name="ko_karaoke_downloading">목소리 분리 모델을 받는 중이에요…</string>
 </resources>

@@ -48,10 +48,6 @@ interface PlayerHost {
 
     fun setReverbEnabled(value: Boolean) = Unit
 
-    /** KO: the karaoke disc's words, in this app's strings; see [KaraokeToggleButton]. */
-    @Composable
-    fun karaokeStrings(): KaraokeStrings = KaraokeStrings()
-
     /** KO: the quick row's title and subtitle, in this app's strings. */
     @Composable
     fun reverbLabels(): Pair<String, String> = "Reverb" to ""

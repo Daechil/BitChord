@@ -1971,13 +1971,6 @@ internal fun LyricsPanel(
     modifier: Modifier = Modifier,
 ) {
     val panelPlaying = isPlaying && active
-    // KO: lyrics on screen — karaoke's mic is a tap away, so its neural vocal gets ready now.
-    if (active) {
-        androidx.compose.runtime.DisposableEffect(Unit) {
-            val release = com.music.bitchord.playback.Karaoke.lyricsShown()
-            onDispose { release() }
-        }
-    }
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
     val readingReveal = rememberSubLyricsReveal(readingLines, trackKey)

@@ -296,6 +296,20 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override fun setReverbEnabled(value: Boolean) = com.music.bitchord.data.settings.AppSettings.setReverbEnabled(value)
 
     @androidx.compose.runtime.Composable
+    override fun karaokeStrings(): com.music.bitchord.ui.player.KaraokeStrings {
+        val res = androidx.compose.ui.platform.LocalContext.current.resources
+        fun s(id: Int) = res.getString(id)
+        return com.music.bitchord.ui.player.KaraokeStrings(
+            singAlong = s(com.music.bitchord.R.string.ko_karaoke_sing_along),
+            restoreVocals = s(com.music.bitchord.R.string.ko_karaoke_restore_vocals),
+            level = s(com.music.bitchord.R.string.ko_karaoke_level),
+            mono = s(com.music.bitchord.R.string.ko_karaoke_mono),
+            remote = s(com.music.bitchord.R.string.ko_karaoke_remote),
+            downloading = s(com.music.bitchord.R.string.ko_karaoke_downloading),
+        )
+    }
+
+    @androidx.compose.runtime.Composable
     override fun reverbLabels(): Pair<String, String> =
         androidx.compose.ui.res.stringResource(com.music.bitchord.R.string.ko_reverb) to
             androidx.compose.ui.res.stringResource(com.music.bitchord.R.string.ko_reverb_subtitle)

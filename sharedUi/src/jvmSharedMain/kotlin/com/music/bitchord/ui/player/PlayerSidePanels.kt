@@ -89,14 +89,21 @@ fun LyricsSidePanel(
                     )
                 },
                 translationToggle = {
-                    TranslationToggleButton(
-                        state = lyricsTranslation.translationState,
-                        showingTranslation = lyricsTranslation.showingTranslation,
-                        badge = lyricsTranslation.byClaude,
-                        onLongClick = lyricsTranslation.retranslate,
-                        enabled = !lyrics.isNullOrEmpty(),
-                        onClick = lyricsTranslation.toggleTranslation,
-                    )
+                    // KO: karaoke's mic beside the translate disc (from Laya).
+                    androidx.compose.foundation.layout.Row(
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(8f)),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        KaraokeToggleButton(enabled = !lyrics.isNullOrEmpty())
+                        TranslationToggleButton(
+                            state = lyricsTranslation.translationState,
+                            showingTranslation = lyricsTranslation.showingTranslation,
+                            badge = lyricsTranslation.byClaude,
+                            onLongClick = lyricsTranslation.retranslate,
+                            enabled = !lyrics.isNullOrEmpty(),
+                            onClick = lyricsTranslation.toggleTranslation,
+                        )
+                    }
                 },
                 showMeaningToggle = songMeaningAvailable,
                 meaningToggle = {

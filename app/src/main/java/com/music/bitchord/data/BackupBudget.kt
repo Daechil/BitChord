@@ -33,6 +33,7 @@ object BackupBudget {
         "sharedpref" to "bitchord_party_queue_stash.xml",
         "file" to "beat_this_final0_q8.onnx",
         "file" to "vocals_umxhq_int8.onnx",
+        "file" to "UVR_MDXNET_9482.onnx", // KO: karaoke's vocal model, fetched again on demand
         "file" to "beat_this_int8.onnx",
         "file" to "downloads",
         "file" to "offline-hls",

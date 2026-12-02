@@ -1170,6 +1170,8 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // KO: karaoke is for one song: the next starts with it off.
+            com.music.bitchord.playback.Karaoke.trackChanged(mediaItem?.mediaId)
             // The seek bar's waveform for a song heard but not downloaded: worked
             // out from the cache once the song has been read ahead whole.
             com.music.bitchord.download.Waveforms.playing(mediaItem?.mediaId)
@@ -4269,6 +4271,16 @@ class PlaybackService : MediaLibraryService() {
         // press before that steps to the previous one.
         .setMaxSeekToPreviousPositionMs(BACK_RESTARTS_AFTER_MS)
         .build()
+        .also { built ->
+            // KO: karaoke follows each player's own track (see bindKaraoke).
+            val karaoke = karaokeFor(equalizer)
+            karaokeOf[built] = karaoke
+            built.addListener(object : Player.Listener {
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    bindKaraoke(karaoke, mediaItem)
+                }
+            })
+        }
 
     /**
      * Moves the session onto the player the crossfade has just started the
@@ -7743,7 +7755,7 @@ class PlaybackService : MediaLibraryService() {
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
             // KO: each player's own reverb, picked by its equaliser so no signature changes.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness, reverbFor(equalizer))
+            val dspChain = DspChain(spatial, equalizer, transition, loudness, reverbFor(equalizer), karaokeFor(equalizer))
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -8246,6 +8258,25 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             combine(AppSettings.reverbEnabled, AppSettings.reverb) { _, _ -> }.collect { applyReverb() }
         }
+        // KO: karaoke's switch and level (the lyrics page's mic), and its stems while it is on
+        // or the lyrics are up (warm: the vocal is separated ahead of a tap).
+        scope.launch {
+            com.music.bitchord.playback.Karaoke.enabled.collect { enabled ->
+                karaokeA.setEnabled(enabled)
+                karaokeB.setEnabled(enabled)
+            }
+        }
+        scope.launch {
+            com.music.bitchord.playback.Karaoke.level.collect { level ->
+                karaokeA.setLevel(level)
+                karaokeB.setLevel(level)
+            }
+        }
+        scope.launch {
+            combine(com.music.bitchord.playback.Karaoke.enabled, com.music.bitchord.playback.Karaoke.warm) { e, w -> e || w }
+                .distinctUntilChanged()
+                .collect { for ((built, karaoke) in karaokeOf.entries.toList()) bindKaraoke(karaoke, built.currentMediaItem) }
+        }
     }
 
     /**
@@ -8270,6 +8301,52 @@ class PlaybackService : MediaLibraryService() {
 
     private fun reverbFor(equalizer: EqualizerProcessor) =
         if (equalizer === equalizerProcessorA) reverbA else reverbB
+
+    /** KO: karaoke, one per player (ported from Laya): its transform is ~40 ms of per-sink history. */
+    private val karaokeA = com.music.bitchord.playback.KaraokeProcessor(
+        com.music.bitchord.playback.Karaoke::reportUnavailable,
+        com.music.bitchord.playback.Karaoke::reportNeural,
+    )
+    private val karaokeB = com.music.bitchord.playback.KaraokeProcessor(
+        com.music.bitchord.playback.Karaoke::reportUnavailable,
+        com.music.bitchord.playback.Karaoke::reportNeural,
+    )
+
+    /** Which karaoke stage each live player feeds, for binding its track's stems. */
+    private val karaokeOf = java.util.WeakHashMap<ExoPlayer, com.music.bitchord.playback.KaraokeProcessor>()
+
+    private fun karaokeFor(equalizer: EqualizerProcessor) =
+        if (equalizer === equalizerProcessorA) karaokeA else karaokeB
+
+    /**
+     * KO: points [karaoke] at the neural vocal of [item] — the stems separate it on their own
+     * thread, from the same bytes this player reads — or at nothing, leaving the stage on its
+     * spectral path.
+     */
+    private fun bindKaraoke(karaoke: com.music.bitchord.playback.KaraokeProcessor, item: MediaItem?) {
+        val karaokeState = com.music.bitchord.playback.Karaoke
+        val uri = item?.localConfiguration?.uri
+        if (uri == null || !(karaokeState.enabled.value || karaokeState.warm.value)) {
+            karaoke.bind(null)
+            return
+        }
+        val local = com.music.bitchord.playback.smart.LocalAudioSource.isLocal(uri)
+        val key = if (local) uri.toString() else AudioCache.cacheKeyOf(uri)
+        karaoke.bind(
+            com.music.bitchord.playback.karaoke.KaraokeStems.forTrack(key, item.mediaId) { openKaraokeStream(uri, local) },
+        )
+    }
+
+    /** KO: a forward decode of the rendition the player itself is playing; null until it is on disk. */
+    private fun openKaraokeStream(uri: android.net.Uri, local: Boolean): com.music.bitchord.playback.karaoke.PcmStream? {
+        val source = if (local) {
+            com.music.bitchord.playback.smart.LocalAudioSource.open(contentResolver, uri)
+        } else {
+            val key = AudioCache.cacheKeyOf(uri)
+            AudioCache.renditionsOf(uri).firstOrNull { it.key == key }?.let { AudioCache.renditionDataSource(uri, it) }
+        } ?: return null
+        return com.music.bitchord.playback.smart.KaraokePcmStream.open(source)
+    }
 
     /** KO: aims both reverbs at the listener's switch and room. */
     private fun applyReverb() {

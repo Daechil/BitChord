@@ -728,4 +728,10 @@ Adding: %4$s
     <string name="ko_reverb_width">Width</string>
     <string name="ko_reverb_width_help">Stereo spread of the echo, from mono to full width.</string>
     <string name="ko_reverb_reset">Reset to defaults</string>
+    <string name="ko_karaoke_sing_along">Sing along</string>
+    <string name="ko_karaoke_restore_vocals">Bring the vocals back</string>
+    <string name="ko_karaoke_level">Vocal removal</string>
+    <string name="ko_karaoke_mono">This track is mono, so the vocal can\'t be taken out</string>
+    <string name="ko_karaoke_remote">Karaoke works only on this phone\'s own output</string>
+    <string name="ko_karaoke_downloading">Getting the vocal model ready…</string>
 </resources>

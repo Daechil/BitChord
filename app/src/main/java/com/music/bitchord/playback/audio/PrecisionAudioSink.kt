@@ -408,6 +408,12 @@ class PrecisionAudioSink(
                 silenceUntilHandover(inArm, loopBlockUs, decodedFrames)
             }
 
+            // KO: where this block sits in its track, for karaoke's neural stems.
+            dspChain.blockMediaTimeUs = if (loopBlockUs == C.TIME_UNSET) {
+                com.music.bitchord.playback.KaraokeProcessor.TIME_UNKNOWN
+            } else {
+                loopBlockUs - koOutputStreamOffsetUs
+            }
             // Process normalized Float32 samples through custom DSP chain
             dspChain.process(audioBlock)
 
@@ -481,7 +487,11 @@ class PrecisionAudioSink(
      * right sample, so a gapless boundary is passed on; a skip, which flushed
      * first, is not.
      */
+    /** KO: what Media3 adds to a track's own timestamps; taken off again for [DspChain.blockMediaTimeUs]. */
+    private var koOutputStreamOffsetUs = 0L
+
     override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {
+        koOutputStreamOffsetUs = outputStreamOffsetUs
         if (streaming) dspChain.onStreamBoundary()
         loop.streamOffsetUs = outputStreamOffsetUs
         super.setOutputStreamOffsetUs(outputStreamOffsetUs)
@@ -589,6 +599,8 @@ class PrecisionAudioSink(
             audioBlock.reset(frames)
             arm.renderer.render(loopNextFrame, audioBlock.samples, 0, frames)
             loopNextFrame += frames
+            // KO: the loop's own mix is not the track's timeline; karaoke stays spectral here.
+            dspChain.blockMediaTimeUs = com.music.bitchord.playback.KaraokeProcessor.TIME_UNKNOWN
             dspChain.process(audioBlock)
             outputByteBuffer.clear()
             PcmBoundary.encode(sourceBlock = audioBlock, encoding = outEncoding, outputBuffer = outputByteBuffer)

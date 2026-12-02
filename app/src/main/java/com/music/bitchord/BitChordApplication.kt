@@ -166,6 +166,12 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // After AppSettings: fetches Automix's models as soon as Automix is on,
         // rather than waiting for the first song it would mix.
         com.music.bitchord.playback.smart.AutomixModels.install(this)
+        // KO: karaoke (ported from Laya) — its vocal model is fetched the first time it is
+        // switched on, and the song being sung is separated into the cache, one at a time.
+        com.music.bitchord.playback.smart.KaraokeModels.install(this)
+        com.music.bitchord.playback.karaoke.KaraokeStems.install(
+            okio.Path.Companion.run { java.io.File(cacheDir, "karaoke").toOkioPath() },
+        )
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again.
         com.music.bitchord.data.sources.addon.AddonAuth.init(this)

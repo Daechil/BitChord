@@ -292,11 +292,32 @@ class PrecisionAudioSink(
         )
     }
 
+    /** KO: the player's own volume (crossfades and fades write it); the app's level goes on top. */
+    private var playerVolume = 1f
+    private var appliedGain = Float.NaN
+
+    override fun setVolume(volume: Float) {
+        playerVolume = volume
+        applyVolume()
+    }
+
+    /**
+     * KO (from Laya): "앱 내 볼륨" — [AppSettings.appGain] scales the track's output level,
+     * leaving the phone's media volume alone. Checked per buffer on the playback thread, so a
+     * move of the bar lands within one buffer.
+     */
+    private fun applyVolume() {
+        val gain = com.music.bitchord.data.settings.AppSettings.appGain()
+        appliedGain = gain
+        delegate.setVolume(playerVolume * gain)
+    }
+
     override fun handleBuffer(
         inputBuffer: ByteBuffer,
         presentationTimeUs: Long,
         encodedAccessUnitCount: Int,
     ): Boolean {
+        if (com.music.bitchord.data.settings.AppSettings.appGain() != appliedGain) applyVolume()
         if (!isPrecisionActive) {
             return delegate.handleBuffer(inputBuffer, presentationTimeUs, encodedAccessUnitCount)
         }

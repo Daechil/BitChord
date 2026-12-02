@@ -2362,6 +2362,23 @@ fun SettingsScreen(
                     onClick = { AppSettings.setDontRepeatSuggestions(!dontRepeatSuggestions) },
                 )
             }
+            // KO (from Laya): the volume bar sets the app's own level.
+            val independentVolumeTitle = stringResource(R.string.ko_independent_volume)
+            row(independentVolumeTitle, "volume", "media volume", "볼륨", "음량", "소리") {
+                val independentVolume by AppSettings.independentVolume.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.VolumeUp,
+                    title = independentVolumeTitle,
+                    subtitle = stringResource(R.string.ko_independent_volume_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = independentVolume,
+                            onCheckedChange = AppSettings::setIndependentVolume,
+                        )
+                    },
+                    onClick = { AppSettings.setIndependentVolume(!independentVolume) },
+                )
+            }
             val stopMusicOnCloseTitle = stringResource(R.string.stop_music_on_close)
             row(stopMusicOnCloseTitle, "notification", "background") {
                 SettingsRow(

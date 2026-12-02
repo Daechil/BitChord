@@ -503,6 +503,18 @@ object AppSettings {
     // as people expect of a music app (upstream turned this on in 1.9). The switch stays.
     val stopOnTaskRemoved = MutableStateFlow(false)
 
+    /**
+     * KO (from Laya): "앱 내 볼륨" — the player's volume bar sets the app's own level instead of
+     * the phone's media volume, which it leaves alone. See [appGain].
+     */
+    val independentVolume = MutableStateFlow(false)
+
+    /** KO: the app's own level, 0..1, while [independentVolume] is on. */
+    val appVolume = MutableStateFlow(1f)
+
+    /** KO: the gain the player applies on top of everything else: [appVolume] while [independentVolume] is on, else none. */
+    fun appGain(): Float = if (independentVolume.value) appVolume.value else 1f
+
     /** Hides the volume slider on the main player, leaving the rest of the layout to reflow. */
     val hideVolumeBar = MutableStateFlow(false)
 
@@ -1523,6 +1535,8 @@ object AppSettings {
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
         )
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, false)
+        independentVolume.value = prefs.getBoolean(KEY_INDEPENDENT_VOLUME, false)
+        appVolume.value = prefs.getFloat(KEY_APP_VOLUME, 1f).coerceIn(0f, 1f)
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
@@ -2098,6 +2112,16 @@ object AppSettings {
     fun setStopOnTaskRemoved(value: Boolean) {
         stopOnTaskRemoved.value = value
         prefs.edit().putBoolean(KEY_STOP_ON_TASK_REMOVED, value).apply()
+    }
+
+    fun setIndependentVolume(value: Boolean) {
+        independentVolume.value = value
+        prefs.edit().putBoolean(KEY_INDEPENDENT_VOLUME, value).apply()
+    }
+
+    fun setAppVolume(value: Float) {
+        appVolume.value = value.coerceIn(0f, 1f)
+        prefs.edit().putFloat(KEY_APP_VOLUME, appVolume.value).apply()
     }
 
     fun setHideVolumeBar(value: Boolean) {
@@ -3521,6 +3545,8 @@ object AppSettings {
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
+    private const val KEY_INDEPENDENT_VOLUME = "ko_independent_volume"
+    private const val KEY_APP_VOLUME = "ko_app_volume"
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     private const val KEY_HIDE_STATUS_BAR_IN_PLAYER = "hide_status_bar_in_player"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"

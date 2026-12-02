@@ -712,4 +712,6 @@ Adding: %4$s
     <string name="about_griffin_subtitle">Version %1$s · Built on BitChord and shared under its GPL-3.0 licence. Tap to open BitChord’s source.</string>
     <string name="ko_font_system">System font</string>
     <string name="ko_font_system_subtitle">Shows text in your phone\'s own font instead of SF Pro — Korean and English in one typeface</string>
+    <string name="ko_independent_volume">In-app volume</string>
+    <string name="ko_independent_volume_subtitle">The player\'s volume bar sets Griffin\'s own level inside your phone\'s media volume, which it leaves alone</string>
 </resources>

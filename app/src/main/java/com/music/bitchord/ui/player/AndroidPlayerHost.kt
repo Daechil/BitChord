@@ -508,11 +508,17 @@ private class InAppVolume(
         system.level,
         com.music.bitchord.data.settings.AppSettings.independentVolume,
         com.music.bitchord.data.settings.AppSettings.appVolume,
-    ) { stream, own, app -> if (own) app else stream }
+        com.music.bitchord.data.settings.AppSettings.bitPerfectMode,
+    ) { stream, own, app, bitPerfect -> if (own && bitPerfect == com.music.bitchord.data.settings.BitPerfectMode.OFF) app else stream }
         .stateIn(scope, SharingStarted.Eagerly, system.level.value)
 
+    /** Bit-perfect output takes the samples as they are, so the app's own level can't apply there. */
+    private fun ownLevel(): Boolean =
+        com.music.bitchord.data.settings.AppSettings.independentVolume.value &&
+            com.music.bitchord.data.settings.AppSettings.bitPerfectMode.value == com.music.bitchord.data.settings.BitPerfectMode.OFF
+
     override fun set(level: Float) {
-        if (com.music.bitchord.data.settings.AppSettings.independentVolume.value) {
+        if (ownLevel()) {
             com.music.bitchord.data.settings.AppSettings.setAppVolume(level)
         } else {
             system.set(level)

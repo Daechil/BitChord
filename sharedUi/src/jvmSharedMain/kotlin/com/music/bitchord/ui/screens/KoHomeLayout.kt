@@ -93,8 +93,12 @@ data class HomePlaylist(val id: String, val title: String, val image: String?, v
         /** The playlist a YouTube Music or Spotify link points at; null when it isn't one. */
         suspend fun fromLink(link: String): HomePlaylist? {
             SpotifyImporter.extractPlaylistId(link)?.let { id ->
-                val mine = SpotifyLibrary.playlists().firstOrNull { it.id == id } ?: error("Not in your Spotify library")
-                return fromSpotify(mine)
+                // Any public playlist: named from Spotify's embed page; the library's own
+                // copy (with its cover) when it is one of the listener's.
+                val mine = runCatching { SpotifyLibrary.playlists().firstOrNull { it.id == id } }.getOrNull()
+                if (mine != null) return fromSpotify(mine)
+                val name = SpotifyImporter.fetchPlaylistTracks(id).first.ifBlank { error("Playlist unavailable") }
+                return HomePlaylist(SPOTIFY_PAGE_PREFIX + id, name, null, "Spotify")
             }
             val browseId = youtubeBrowseId(link) ?: return null
             val header = YtMusicRepository.browseSongs(browseId).getOrThrow().header ?: error("Playlist unavailable")
@@ -150,13 +154,18 @@ object HomeLayoutPreferences {
     private val _lastFeed = MutableStateFlow<List<HomeShelf>>(emptyList())
     val lastFeed: StateFlow<List<HomeShelf>> = _lastFeed.asStateFlow()
 
-    /** The pinned playlists' heading, in the app's language. */
-    var myPlaylistTitle: String = HomeSection.MY_PLAYLIST.english
+    /** The pinned playlists' heading, resolved in composition so it follows the app's language. */
+    var myPlaylistTitle: @Composable () -> String = { HomeSection.MY_PLAYLIST.english }
 
     fun install(read: () -> String?, write: (String) -> Unit) {
         this.read = read
         this.write = write
-        value.value = read()?.let { runCatching { json.decodeFromString<HomeLayout>(it) }.getOrNull() } ?: HomeLayout()
+        reload()
+    }
+
+    /** Reads the stored layout again — after a settings backup or a sync replaced the file. */
+    fun reload() {
+        value.value = read?.invoke()?.let { runCatching { json.decodeFromString<HomeLayout>(it) }.getOrNull() } ?: HomeLayout()
     }
 
     fun setOrder(order: List<String>) = update(value.value.copy(order = order))
@@ -182,8 +191,9 @@ object HomeLayoutPreferences {
 @Composable
 internal fun arrangedHomeFeed(feed: List<HomeShelf>): List<HomeShelf> {
     val layout by HomeLayoutPreferences.layout.collectAsStateWithLifecycle()
-    return remember(feed, layout) {
+    val title = HomeLayoutPreferences.myPlaylistTitle()
+    return remember(feed, layout, title) {
         HomeLayoutPreferences.sawFeed(feed)
-        layout.applyTo(feed, HomeLayoutPreferences.myPlaylistTitle)
+        layout.applyTo(feed, title)
     }
 }

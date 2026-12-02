@@ -278,12 +278,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     onMoodClick: ((TopPickMood, String) -> Unit)? = null,
     onMoodsShowAll: () -> Unit = {},
 ) {
+    // KO: keyed by title (and how many of that title came before), not position, so a
+    // section a later page brings in above — a custom Home order — doesn't re-key every
+    // shelf after it and throw the list off the one being read.
+    val seen = HashMap<String, Int>()
     shelves.forEachIndexed { index, shelf ->
         // Find Your Mood follows the lead shelf, as on Apple Music's Home.
         if (index == 1 && onMoodClick != null) {
             item(key = "find-your-mood") { FindYourMoodShelf(onMoodClick, onMoodsShowAll) }
         }
-        item(key = shelf.title + index) {
+        val occurrence = seen.merge(shelf.title, 1, Int::plus) ?: 1
+        item(key = "shelf:${shelf.title}#$occurrence") {
             val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.

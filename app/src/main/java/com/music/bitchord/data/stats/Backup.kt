@@ -137,6 +137,8 @@ object Backup {
         // Shares AppSettings' preference file, so it has already been
         // overwritten by the line above — it just doesn't know yet.
         SearchHistory.reload()
+        // KO: Home's layout lives in the same file.
+        com.music.bitchord.ui.screens.HomeLayoutPreferences.reload()
         Summary(
             months = file.listening.size,
             settings = file.settings.size,

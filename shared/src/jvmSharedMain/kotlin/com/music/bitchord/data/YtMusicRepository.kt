@@ -1046,6 +1046,11 @@ object YtMusicRepository {
         InnertubeParser.parseLibraryItems(Innertube.browse(LIBRARY_PLAYLISTS))
     }
 
+    /** KO: every saved playlist, every page of them — for Home's pinned-playlist picker. */
+    suspend fun allLibraryPlaylists(): Result<List<ShelfItem>> = call("allLibraryPlaylists") {
+        libraryItemsPaged(LIBRARY_PLAYLISTS)
+    }
+
     /** Creates a playlist, optionally seeded with [videoIds]; returns its id. */
     suspend fun createPlaylist(
         title: String,

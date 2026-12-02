@@ -169,7 +169,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // KO: the home layout (sections hidden, reordered, playlists pinned), kept in the settings file.
         run {
             val homePrefs = getSharedPreferences("bitchord_settings", MODE_PRIVATE)
-            com.music.bitchord.ui.screens.HomeLayoutPreferences.myPlaylistTitle = getString(R.string.ko_home_my_playlists)
+            com.music.bitchord.ui.screens.HomeLayoutPreferences.myPlaylistTitle = {
+                androidx.compose.ui.res.stringResource(R.string.ko_home_my_playlists)
+            }
             com.music.bitchord.ui.screens.HomeLayoutPreferences.install(
                 read = { homePrefs.getString("ko_home_layout_v1", null) },
                 write = { homePrefs.edit().putString("ko_home_layout_v1", it).apply() },

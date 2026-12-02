@@ -513,7 +513,12 @@ object AppSettings {
     val appVolume = MutableStateFlow(1f)
 
     /** KO: the gain the player applies on top of everything else: [appVolume] while [independentVolume] is on, else none. */
-    fun appGain(): Float = if (independentVolume.value) appVolume.value else 1f
+    // Squared: the bar reads like a volume control (half way is about -12 dB), not a linear
+    // amplitude that barely changes over its upper half.
+    // Off whenever bit-perfect output is set up: that path takes the samples as they are, so the
+    // volume bar goes back to the media volume there (see InAppVolume) and nothing is left scaled.
+    fun appGain(): Float =
+        if (independentVolume.value && bitPerfectMode.value == BitPerfectMode.OFF) appVolume.value.let { it * it } else 1f
 
     /** Hides the volume slider on the main player, leaving the rest of the layout to reflow. */
     val hideVolumeBar = MutableStateFlow(false)

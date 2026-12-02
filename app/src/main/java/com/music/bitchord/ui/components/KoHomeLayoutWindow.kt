@@ -79,7 +79,7 @@ private fun HomeLayoutWindow(onDismiss: () -> Unit) {
     }
     val order = remember(layout, feed) { layout.editorOrder(feed) }
     val titles = remember(feed) { feed.associate { HomeSection.idFor(it) to it.title } }
-    val korean = java.util.Locale.getDefault().language == "ko"
+    val korean = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "ko"
     val myPlaylists = stringResource(R.string.ko_home_my_playlists)
     fun label(id: String): String = when {
         id == HomeSection.MY_PLAYLIST.id -> myPlaylists
@@ -176,10 +176,15 @@ private fun PlaylistPickerWindow(onDismiss: () -> Unit) {
     var linkMessage by remember { mutableStateOf<Int?>(null) }
     var adding by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        youtube = YtMusicRepository.libraryPlaylists().fold(
-            onSuccess = { cards -> Group.Ready(cards.mapNotNull(HomePlaylist::fromCard).distinctBy { it.id }) },
-            onFailure = { Group.Unavailable },
-        )
+        val signedIn = com.music.bitchord.data.innertube.Innertube.cookie?.let(com.music.bitchord.auth.AuthStore::hasApiSid) == true
+        youtube = if (!signedIn) {
+            Group.Unavailable
+        } else {
+            YtMusicRepository.allLibraryPlaylists().fold(
+                onSuccess = { cards -> Group.Ready(cards.mapNotNull(HomePlaylist::fromCard).distinctBy { it.id }) },
+                onFailure = { Group.Unavailable },
+            )
+        }
     }
     LaunchedEffect(Unit) {
         spotify = try {

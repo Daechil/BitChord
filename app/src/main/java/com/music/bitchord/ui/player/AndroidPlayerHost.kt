@@ -497,7 +497,7 @@ private class CastAwareVolume(
 }
 
 /**
- * KO (from Laya): the phone's level — the app's own while "앱 내 볼륨" is on (the player
+ * KO: the phone's level — the app's own while "앱 내 볼륨" is on (the player
  * applies it, see `PrecisionAudioSink.setVolume`), the music stream's otherwise.
  */
 private class InAppVolume(

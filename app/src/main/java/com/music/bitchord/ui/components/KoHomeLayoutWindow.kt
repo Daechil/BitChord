@@ -1,8 +1,7 @@
 package com.music.bitchord.ui.components
 
-// KO: Settings › 홈 화면 섹션 — the editor for [HomeLayoutPreferences], after Laya's
-// HomeLayoutScreen (https://github.com/04pril/Laya, GPL-3.0), drawn as one of this app's
-// windows and with up/down buttons for the order.
+// KO: Settings › 홈 화면 섹션 — the editor for [HomeLayoutPreferences], drawn as one of this
+// app's windows, with up/down buttons for the order.
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

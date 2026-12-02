@@ -2362,12 +2362,12 @@ fun SettingsScreen(
                     onClick = { AppSettings.setDontRepeatSuggestions(!dontRepeatSuggestions) },
                 )
             }
-            // KO (from Laya): Home's sections, shown, hidden, reordered, and pinned playlists.
+            // KO: Home's sections, shown, hidden, reordered, and pinned playlists.
             val homeSectionsTitle = stringResource(R.string.ko_home_sections)
             row(homeSectionsTitle, "home", "sections", "layout", "playlist", "홈", "섹션", "순서", "플레이리스트", "고정") {
                 com.music.bitchord.ui.components.HomeSectionsRow(homeSectionsTitle)
             }
-            // KO (from Laya): the volume bar sets the app's own level.
+            // KO: the volume bar sets the app's own level.
             val independentVolumeTitle = stringResource(R.string.ko_independent_volume)
             row(independentVolumeTitle, "volume", "media volume", "볼륨", "음량", "소리") {
                 val independentVolume by AppSettings.independentVolume.collectAsStateWithLifecycle()

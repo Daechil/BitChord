@@ -141,7 +141,7 @@ enum class AppFont {
     DEFAULT,
     LEGACY,
 
-    /** KO (from Laya): the phone's own font, so Korean and Latin share one typeface. */
+    /** KO: the phone's own font, so Korean and Latin share one typeface. */
     SYSTEM,
 }
 
@@ -504,7 +504,7 @@ object AppSettings {
     val stopOnTaskRemoved = MutableStateFlow(false)
 
     /**
-     * KO (from Laya): "앱 내 볼륨" — the player's volume bar sets the app's own level instead of
+     * KO: "앱 내 볼륨" — the player's volume bar sets the app's own level instead of
      * the phone's media volume, which it leaves alone. See [appGain].
      */
     val independentVolume = MutableStateFlow(false)

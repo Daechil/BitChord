@@ -1,8 +1,7 @@
 package com.music.bitchord.ui.screens
 
 // KO: home sections the listener can hide, reorder and add their own playlists to.
-// The model follows Laya's HomeLayout (https://github.com/04pril/Laya, GPL-3.0), adapted:
-// the store is handed in by the app, and an untouched layout leaves the feed exactly as is.
+// The store is handed in by the app, and an untouched layout leaves the feed exactly as is.
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

@@ -302,7 +302,7 @@ class PrecisionAudioSink(
     }
 
     /**
-     * KO (from Laya): "앱 내 볼륨" — [AppSettings.appGain] scales the track's output level,
+     * KO: "앱 내 볼륨" — [AppSettings.appGain] scales the track's output level,
      * leaving the phone's media volume alone. Checked per buffer on the playback thread, so a
      * move of the bar lands within one buffer.
      */

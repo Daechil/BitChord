@@ -195,7 +195,7 @@ fun ClaudeAlerts(
     if (showLyricsAdvanced) {
         LyricsAdvancedWindow(onDismiss = { KoAlerts.lyricsAdvanced.value = false })
     }
-    // KO: Settings › 홈 화면 섹션 (after Laya).
+    // KO: Settings › 홈 화면 섹션.
     HomeLayoutHost()
     val showFloating by KoAlerts.floatingSettings.collectAsStateWithLifecycle()
     if (showFloating) {

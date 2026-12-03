@@ -34,7 +34,7 @@
 |---|---|
 | 지원 기기 | **arm64 휴대폰만** 지원해요. 요즘 안드로이드 폰은 거의 다 arm64예요. TV·워치·32비트 기기용 빌드는 없어요. |
 | 공식 앱과 따로 | 패키지 이름이 `com.music.bitchord.ko`라서 공식 BitChord와 **따로 설치돼요**. 로그인·설정·다운로드도 따로 관리돼요. |
-| 업데이트 | 앱이 **이 저장소의 Releases**에서 새 버전을 확인해요. 설정 › 기타 › **업데이트 확인**으로 바로 확인할 수도 있어요. |
+| 업데이트 | 앱이 **이 저장소의 Releases**에서 새 버전을 확인해요. 설정 › 앱 정보·업데이트 › **업데이트 확인**으로 바로 확인할 수도 있어요. |
 | 버전 표기 | `1.10.1-ko.N` 형식이에요. 앞의 `1.10.1`은 바탕이 된 원본 버전이고, `N`은 이 포크의 빌드 번호예요. |
 | 바뀐 내용 | 각 릴리스 설명과 [KO_CHANGELOG.md](KO_CHANGELOG.md)에 적혀 있어요. |
 
@@ -44,7 +44,7 @@
 |---|---|---|
 | 버전 이름 | `1.10-ko.103` | `1.10.1-ko.104-beta` |
 | GitHub | Latest 릴리스 | Pre-release |
-| 받는 방법 | 기본 | 설정 › 기타 › **베타 버전 받기** 켜기 |
+| 받는 방법 | 기본 | 설정 › 앱 정보·업데이트 › **베타 버전 받기** 켜기 |
 
 - 새 기능은 **베타에 먼저** 넣고, 써 본 뒤에 정식으로 내요.
 - 베타와 정식은 빌드 번호를 같이 써요. 그래서 베타 다음에 나온 정식 버전으로 그대로 업데이트돼요.
@@ -69,7 +69,7 @@
 | **새 곡 위주 라디오** | 라디오·자동 재생에서 최근 7·30·90일 안에 들은 곡을 뒤로 미루거나 빼요. |
 | **블루투스 가사** | 차량·스피커 화면의 곡 제목 자리에 지금 부르는 가사 줄을 띄워요. |
 | **업데이트 소식** | 업데이트한 뒤 바뀐 점을 큰 화면으로 보여 줘요. 새 기능·개선·수정으로 나눠 색으로 표시해요. |
-| **처음 사용 안내** | 처음 설치하면 놓치기 쉬운 기능과 위치를 쪽마다 알려 줘요. 설정 › 기타에서 다시 볼 수 있어요. |
+| **처음 사용 안내** | 처음 설치하면 놓치기 쉬운 기능과 위치를 쪽마다 알려 줘요. 설정 › 앱 정보·업데이트에서 다시 볼 수 있어요. |
 | **한국 서버 함께 듣기** | 함께 듣기가 서울에 있는 한국어판 전용 서버로 연결돼요. 연결이 빨라졌어요. |
 | **자동 번역 (Claude)** | 가사 번역을 켜 둔 채 다음 곡으로 넘어가면 Claude가 알아서 번역해요. 같은 언어인 곡은 건너뛰어요. 처음에는 꺼져 있어요. |
 | **가사 더 잘 찾기** | 가수 이름이 "노래"나 날짜로 잘못 읽혀 가사를 못 찾던 문제를 고쳤어요. 한국 노래는 영어 이름으로도 찾고, 음절 단위 가사 우선을 켜면 글자가 노래에 맞춰 차오르는 가사를 더 많이 찾아요. |
@@ -80,7 +80,7 @@
 
 ## 기능 한눈에
 
-이 포크에서 추가한 설정은 **설정 › Griffin 전용 기능**에 모여 있어요.
+이 포크에서 추가한 설정은 기능별 자리(재생, 가사, Claude 번역, 플레이어, 홈 화면)에 있고 **Griffin** 표시가 붙어 있어요. 설정 검색에 "Griffin"을 치면 모아 볼 수 있어요.
 
 | 분야 | 기능 |
 |---|---|
@@ -299,7 +299,7 @@
 <br/>
 
 - **이어폰 연결 시 이어서 재생** (기본 켜짐): 블루투스나 유선 이어폰을 연결하면, 30분 안에 일시정지했던 곡을 다시 재생해요.
-- **업데이트 확인**: 설정 › 기타에서 새 버전이 있는지 바로 확인해요. 바로 아래에 **베타 버전 받기**가 있어요.
+- **업데이트 확인**: 설정 › 앱 정보·업데이트에서 새 버전이 있는지 바로 확인해요. 바로 아래에 **베타 버전 받기**가 있어요.
 - **재생 멈춤 안내**: 곡이 5번 연달아 시작되지 않아서 재생이 멈추면 이유를 알려 줘요. 그 자리에서 로그를 복사할 수 있어요.
 - **비정상 종료 기록**: 앱이 오류로 꺼지면 다음에 열 때 알려 줘요. 기록에는 가사와 API 키가 들어가지 않아요.
 - **업데이트 소식**: 업데이트한 뒤 처음 열면 바뀐 점을 큰 화면으로 보여 줘요. 맨 위에 핵심 3가지, 그 아래 새 기능·개선·수정 묶음이 색 글자로 나와요. 베타를 건너뛰었어도 그동안의 내용을 함께 보여 줘요. **다시는 안 보기**로 끌 수 있어요.
@@ -322,7 +322,7 @@
 
 ### 2. 앱에 넣기
 
-설정 › Griffin 전용 기능 › **Claude AI** › **AI 가사 번역(Claude)** 을 열고 키를 붙여 넣은 뒤 켜요.
+설정 › Claude 번역 › **Claude AI** › **AI 가사 번역(Claude)** 을 열고 키를 붙여 넣은 뒤 켜요.
 키를 넣으면 KO 기능 화면에 아래 다섯 칸이 나타나요.
 
 | 칸 | 들어 있는 것 |
@@ -415,9 +415,9 @@ GitHub Actions의 **`Korean build (arm64)`** 워크플로가 빌드하고 릴리
 **Griffin** (formerly BitChord KO) is an unofficial personal fork of [BitChord](https://github.com/kushagrasinghx/BitChord) **1.10.1** for Korean listeners.
 It installs **alongside** the official app (package `com.music.bitchord.ko`). It ships **arm64 phone APKs only** from [Releases](https://github.com/Daechil/Griffin/releases/latest), and it updates itself from this repository.
 
-Stable builds are `1.10.1-ko.N`. Beta builds are `1.10.1-ko.N-beta`, published as GitHub pre-releases and offered only when **Settings › Other › Get beta versions** is on.
+Stable builds are `1.10.1-ko.N`. Beta builds are `1.10.1-ko.N-beta`, published as GitHub pre-releases and offered only when **Settings › About and updates › Get beta versions** is on.
 
-Additions, all under **Settings › Griffin extras**:
+Additions sit with the settings they belong to (Playback, Lyrics, Claude translation, Player, Home), each marked with a **Griffin** tag; search Settings for "Griffin" to list them:
 
 - **Claude lyric translation** with your own Anthropic API key, using Haiku 5.5 or Sonnet 5.5.
   - You choose the speech level and style, and can add your own instructions.

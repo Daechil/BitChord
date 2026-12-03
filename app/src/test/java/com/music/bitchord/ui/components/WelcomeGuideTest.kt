@@ -34,18 +34,20 @@ class WelcomeGuideTest {
     @Test
     fun `the guide's paths name the labels the screens show`() {
         val paths = mapOf(
-            "guide_where_lyrics_sources" to listOf("settings", "appearance", "lyrics_sources"),
-            "guide_where_ko_claude" to listOf("settings", "ko_features", "ko_features_claude"),
+            "guide_where_lyrics_sources" to listOf("settings", "ko_cat_lyrics", "lyrics_sources"),
+            "guide_where_ko_claude" to listOf("settings", "ko_cat_claude", "ko_features_claude"),
             "guide_where_ahead_menu" to listOf("translate_ahead"),
-            "guide_where_ko_cost" to listOf("settings", "ko_features", "ko_group_cost"),
-            "guide_where_ko_playback" to listOf("settings", "ko_features", "ko_features_playback"),
-            "guide_where_ko_queue" to listOf("settings", "ko_features", "ko_group_queue"),
+            "guide_where_ko_cost" to listOf("settings", "ko_cat_claude", "ko_group_cost"),
+            "guide_where_ko_playback" to listOf("settings", "ko_cat_lyrics", "ko_group_lyrics_anywhere"),
+            "guide_where_ko_queue" to listOf("settings", "playback", "ko_group_queue"),
             "guide_where_spotify" to listOf("settings", "account_integrations", "spotify"),
             "guide_where_party" to listOf("settings", "listen_together"),
-            "guide_where_ko" to listOf("settings", "ko_features"),
-            "guide_where_whats_new" to listOf("settings", "miscellaneous", "whats_new_row"),
-            "guide_where_replay" to listOf("settings", "miscellaneous", "guide_replay_row"),
-            "guide_skipped_notice" to listOf("settings", "miscellaneous", "guide_replay_row"),
+            "guide_where_ko" to listOf("settings"),
+            "guide_where_whats_new" to listOf("settings", "ko_cat_about", "whats_new_row"),
+            "guide_where_replay" to listOf("settings", "ko_cat_about", "guide_replay_row"),
+            "guide_skipped_notice" to listOf("settings", "ko_cat_about", "guide_replay_row"),
+            "claude_key_rejected_notice" to listOf("settings", "ko_cat_claude", "ko_features_claude"),
+            "whats_new_never_detail" to listOf("settings", "ko_cat_about"),
         )
         for (locale in listOf("values", "values-ko")) {
             val strings = strings(locale)

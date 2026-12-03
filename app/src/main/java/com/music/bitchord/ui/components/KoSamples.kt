@@ -192,6 +192,10 @@ object KoSamples {
         return resolved
     }
 
+    /** The first name of a credit like "A, B & C" (YouTube's own separators), or null for none. */
+    fun leadArtist(credit: String): String? =
+        credit.split(", ", " & ", " x ", " X ", " feat. ", " ft. ", " · ").firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+
     /** Sets or clears the like on [videoId], on screen first and undone if YouTube says no. */
     suspend fun setLike(videoId: String, liked: Boolean): Boolean {
         val status = if (liked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
@@ -337,6 +341,10 @@ private fun SamplesScreen(onClose: () -> Unit) {
     val pager = rememberPagerState { items.size }
     var paused by remember { mutableStateOf(false) }
     var unplayable by remember { mutableStateOf(false) }
+    // A line under the title for what an action just did ("saved to …").
+    var notice by remember { mutableStateOf<String?>(null) }
+    var savingFor by remember { mutableStateOf<Sample?>(null) }
+    val artistMissing = stringResource(R.string.ko_samples_artist_missing)
     var progress by remember { mutableFloatStateOf(0f) }
 
     // Out of sight (home, another app, the screen off), the clip waits.
@@ -369,6 +377,7 @@ private fun SamplesScreen(onClose: () -> Unit) {
             val sample = KoSamples.items.value.getOrNull(page) ?: return@collect
             paused = false
             unplayable = false
+            notice = null
             val ready = KoSamples.withStart(context.applicationContext, sample)
             if (pager.settledPage != page) return@collect
             unplayable = !clips.play(ready)
@@ -443,8 +452,35 @@ private fun SamplesScreen(onClose: () -> Unit) {
                             KoSamples.onItemClick?.invoke(ShelfItem(sample.title, sample.artist, sample.thumbnailUrl, null, album))
                         }
                     },
+                    // Samples name the artist but don't link them: the page is looked up by
+                    // the first credited name, and opened only on an exact match.
+                    onArtist = KoSamples.leadArtist(sample.artist)?.let { name ->
+                        {
+                            scope.launch {
+                                val id = YtMusicRepository.findArtistPageId(name).getOrNull()
+                                if (id == null) {
+                                    notice = artistMissing
+                                } else {
+                                    onClose()
+                                    KoSamples.onItemClick?.invoke(ShelfItem(name, "", null, null, id))
+                                }
+                            }
+                        }
+                    },
+                    onSave = { savingFor = sample },
+                    notice = notice.takeIf { page == pager.settledPage },
                 )
             }
+        }
+
+        savingFor?.let { sample ->
+            SamplesSavePicker(
+                sample = sample,
+                onDone = { message ->
+                    savingFor = null
+                    if (message != null) notice = message
+                },
+            )
         }
 
         // The bar over it all: close, and the screen's name.
@@ -477,6 +513,9 @@ private fun SamplePage(
     onTogglePause: () -> Unit,
     onPlaySong: () -> Unit,
     onAlbum: (() -> Unit)?,
+    onArtist: (() -> Unit)?,
+    onSave: () -> Unit,
+    notice: String?,
 ) {
     val scope = rememberCoroutineScope()
     val overrides by LikeState.overrides.collectAsStateWithLifecycle()
@@ -562,7 +601,7 @@ private fun SamplePage(
                     val note = when {
                         unplayable -> stringResource(R.string.ko_samples_unplayable)
                         likeFailed != null -> stringResource(likeFailed!!)
-                        else -> null
+                        else -> notice
                     }
                     note?.let {
                         Spacer(Modifier.height(6.dp))
@@ -582,8 +621,12 @@ private fun SamplePage(
                             likeFailed = if (KoSamples.setLike(sample.videoId, !liked)) null else R.string.ko_samples_like_failed
                         }
                     }
+                    SampleAction(icon = SfIcons.AddToPlaylist, label = stringResource(R.string.ko_samples_save)) {
+                        if (signedIn) onSave() else likeFailed = R.string.ko_samples_sign_in_save
+                    }
                     SampleAction(icon = SfIcons.PlayCircle, label = stringResource(R.string.ko_samples_full_song), onClick = onPlaySong)
                     onAlbum?.let { SampleAction(icon = SfIcons.Album, label = stringResource(R.string.ko_samples_album), onClick = it) }
+                    onArtist?.let { SampleAction(icon = SfIcons.Artist, label = stringResource(R.string.ko_samples_artist), onClick = it) }
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -614,5 +657,46 @@ private fun SampleAction(icon: ImageVector, label: String, onClick: () -> Unit) 
             Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(24.dp))
         }
         Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** The account's own playlists, to save the sample's song to one. */
+@Composable
+private fun SamplesSavePicker(sample: Sample, onDone: (String?) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var playlists by remember { mutableStateOf<List<com.music.bitchord.data.model.UserPlaylist>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var attempt by remember { mutableStateOf(0) }
+    val savedFormat = stringResource(R.string.ko_samples_saved)
+    val saveFailed = stringResource(R.string.ko_samples_save_failed)
+    val loadFailed = stringResource(R.string.ko_samples_playlists_failed)
+    val retry = stringResource(R.string.ko_charts_retry)
+    val none = stringResource(R.string.ko_samples_no_playlists)
+    LaunchedEffect(attempt) {
+        failed = false
+        YtMusicRepository.userPlaylists().fold(
+            onSuccess = { playlists = it },
+            onFailure = { failed = true },
+        )
+    }
+    KoWindow(title = stringResource(R.string.ko_samples_save_title), onBack = { onDone(null) }) {
+        val list = playlists
+        when {
+            failed -> windowError(loadFailed, retry = retry) { attempt++ }
+            list == null -> windowText("…")
+            list.isEmpty() -> windowText(none)
+            else -> windowCard(rows = list, header = sample.title, key = { it.playlistId }) { playlist ->
+                WindowLine(title = playlist.title, detail = playlist.subtitle.ifBlank { null }) {
+                    if (busy) return@WindowLine
+                    busy = true
+                    scope.launch {
+                        val ok = YtMusicRepository.addToPlaylist(playlist.playlistId, listOf(sample.videoId)).isSuccess
+                        busy = false
+                        onDone(if (ok) savedFormat.format(playlist.title) else saveFailed)
+                    }
+                }
+            }
+        }
     }
 }

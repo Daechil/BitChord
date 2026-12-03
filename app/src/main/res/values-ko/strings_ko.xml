@@ -768,4 +768,13 @@
     <string name="ko_samples_album">앨범</string>
     <string name="ko_samples_sign_in">좋아요는 로그인하면 쓸 수 있어요</string>
     <string name="ko_samples_like_failed">좋아요를 저장하지 못했어요</string>
+    <string name="ko_samples_save">저장</string>
+    <string name="ko_samples_artist">아티스트</string>
+    <string name="ko_samples_save_title">재생목록에 저장</string>
+    <string name="ko_samples_saved">%1$s에 저장했어요</string>
+    <string name="ko_samples_save_failed">저장하지 못했어요</string>
+    <string name="ko_samples_artist_missing">아티스트 페이지를 찾지 못했어요</string>
+    <string name="ko_samples_playlists_failed">재생목록을 불러오지 못했어요</string>
+    <string name="ko_samples_no_playlists">아직 만든 재생목록이 없어요</string>
+    <string name="ko_samples_sign_in_save">저장은 로그인하면 쓸 수 있어요</string>
 </resources>

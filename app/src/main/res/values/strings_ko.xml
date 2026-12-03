@@ -769,4 +769,13 @@ Adding: %4$s
     <string name="ko_samples_album">Album</string>
     <string name="ko_samples_sign_in">Sign in to like songs</string>
     <string name="ko_samples_like_failed">Couldn\'t save the like</string>
+    <string name="ko_samples_save">Save</string>
+    <string name="ko_samples_artist">Artist</string>
+    <string name="ko_samples_save_title">Save to playlist</string>
+    <string name="ko_samples_saved">Saved to %1$s</string>
+    <string name="ko_samples_save_failed">Couldn\'t save it</string>
+    <string name="ko_samples_artist_missing">Couldn\'t find the artist\'s page</string>
+    <string name="ko_samples_playlists_failed">Couldn\'t load your playlists</string>
+    <string name="ko_samples_no_playlists">You haven\'t made a playlist yet</string>
+    <string name="ko_samples_sign_in_save">Sign in to save songs</string>
 </resources>

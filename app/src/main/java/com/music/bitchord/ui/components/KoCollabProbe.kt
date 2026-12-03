@@ -1,0 +1,156 @@
+package com.music.bitchord.ui.components
+
+// KO: a one-off check of how YouTube Music describes collaborative playlists, for building
+// them into Griffin. It reads the listener's own playlist pages and copies only their
+// shape: which renderer and key names appear, menu icons and labels. Never a playlist's
+// name, id, a song or a person.
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.music.bitchord.R
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.innertube.Innertube
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+object CollabProbe {
+    /** Key names that may be about sharing a playlist with others. */
+    private val HINT = Regex("(?i)collab|invite|contributor|facepile|avatarstack|owner|editable|privacy|share|addedby|byline")
+
+    /** Keys whose string values are fixed names (enums, icons), never someone's words. */
+    private val ENUM_KEYS = setOf("iconType", "iconName", "pageType", "privacyStatus", "sharePanelType", "musicVideoType")
+
+    private const val LIMIT = 40
+
+    /** The report, built from the account's own playlists; [progress] is told how far it is. */
+    suspend fun run(progress: (Int, Int) -> Unit): String = withContext(Dispatchers.IO) {
+        if (Innertube.cookie == null) return@withContext "not signed in"
+        val playlists = YtMusicRepository.allLibraryPlaylists().getOrThrow()
+            .mapNotNull { item -> item.browseId?.let { it to item.title } }
+            .filter { (id, _) -> id.startsWith("VL") && id != "VLLM" && id != "VLSE" }
+            .take(LIMIT)
+        val out = StringBuilder("Griffin collab check · ${playlists.size} playlists\n")
+        val keyCounts = HashMap<String, Int>()
+        val pages = ArrayList<String>()
+        playlists.forEachIndexed { n, (id, title) ->
+            progress(n + 1, playlists.size)
+            val page = runCatching { Innertube.browse(id) }.getOrNull()
+            if (page == null) {
+                pages += "#${n + 1}: failed"
+                return@forEachIndexed
+            }
+            val hints = sortedSetOf<String>()
+            val enums = sortedSetOf<String>()
+            val labels = sortedSetOf<String>()
+            val rowKeys = sortedSetOf<String>()
+            walk(page, "", title, hints, enums, labels, rowKeys)
+            hints.forEach { keyCounts[it.substringAfterLast('.')] = (keyCounts[it.substringAfterLast('.')] ?: 0) + 1 }
+            val header = page.o("header")?.keys?.firstOrNull()
+                ?: page.o("contents").o("twoColumnBrowseResultsRenderer")?.let { "twoColumn" }
+                ?: "-"
+            pages += buildString {
+                append("#${n + 1}: header=$header")
+                if (hints.isNotEmpty()) append("\n  hints: ${hints.take(25).joinToString(" | ")}")
+                if (enums.isNotEmpty()) append("\n  enums: ${enums.joinToString(", ")}")
+                if (labels.isNotEmpty()) append("\n  menu: ${labels.joinToString(", ")}")
+                if (rowKeys.isNotEmpty()) append("\n  row keys: ${rowKeys.joinToString(",")}")
+            }
+        }
+        out.append("hint keys: ").append(keyCounts.entries.sortedByDescending { it.value }.joinToString { "${it.key}×${it.value}" }).append('\n')
+        pages.forEach { out.append(it).append('\n') }
+        out.toString()
+    }
+
+    private fun JsonObject?.o(key: String) = this?.get(key) as? JsonObject
+
+    private fun walk(
+        el: JsonElement,
+        path: String,
+        title: String,
+        hints: MutableSet<String>,
+        enums: MutableSet<String>,
+        labels: MutableSet<String>,
+        rowKeys: MutableSet<String>,
+    ) {
+        when (el) {
+            is JsonObject -> {
+                // A song row's own fields, to see whether it says who added it.
+                (el["musicResponsiveListItemRenderer"] as? JsonObject)?.let { rowKeys += it.keys }
+                // Menu entries' labels are the app's own words; drop any that quotes the title.
+                for (menu in listOf("menuNavigationItemRenderer", "menuServiceItemRenderer", "toggleMenuServiceItemRenderer")) {
+                    (el[menu] as? JsonObject)?.let { item ->
+                        val text = runs(item["text"] as? JsonObject) ?: runs(item["defaultText"] as? JsonObject)
+                        if (text != null && text.length <= 40 && (title.isBlank() || !text.contains(title, ignoreCase = true))) labels += text
+                    }
+                }
+                el.forEach { (key, value) ->
+                    val here = if (path.isEmpty()) key else "$path.$key"
+                    if (HINT.containsMatchIn(key)) hints += here.replace(Regex("\\[\\d+]"), "[]").takeLast(120)
+                    if (key in ENUM_KEYS) (value as? JsonPrimitive)?.contentOrNull?.let { enums += "$key=$it" }
+                    walk(value, here, title, hints, enums, labels, rowKeys)
+                }
+            }
+            is JsonArray -> el.forEachIndexed { i, v -> walk(v, "$path[$i]", title, hints, enums, labels, rowKeys) }
+            else -> Unit
+        }
+    }
+
+    private fun runs(text: JsonObject?): String? =
+        (text?.get("runs") as? JsonArray)?.joinToString("") { ((it as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty() }
+            ?: (text?.get("simpleText") as? JsonPrimitive)?.contentOrNull
+}
+
+/** The settings row that runs the check and copies its report. */
+@Composable
+fun CollabProbeRow(title: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf<String?>(null) }
+    var running by remember { mutableStateOf(false) }
+    val checking = stringResource(R.string.ko_collab_probe_running)
+    val copied = stringResource(R.string.ko_collab_probe_copied)
+    val failed = stringResource(R.string.ko_collab_probe_failed)
+    val signedOut = stringResource(R.string.ko_collab_probe_signed_out)
+    com.music.bitchord.ui.screens.SettingsRow(
+        icon = com.music.bitchord.ui.icons.SfIcons.Groups,
+        title = title,
+        subtitle = status ?: stringResource(R.string.ko_collab_probe_subtitle),
+        enabled = !running,
+        onClick = {
+            running = true
+            scope.launch {
+                val report = runCatching {
+                    CollabProbe.run { n, total -> status = checking.format(n, total) }
+                }
+                status = report.fold(
+                    onSuccess = { text ->
+                        if (text == "not signed in") {
+                            signedOut
+                        } else {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Griffin collab check", text))
+                            copied
+                        }
+                    },
+                    onFailure = { failed },
+                )
+                running = false
+            }
+        },
+    )
+}

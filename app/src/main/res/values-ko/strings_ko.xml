@@ -752,4 +752,10 @@
     <string name="ko_group_lyrics_anywhere">앱 밖에서 보는 가사</string>
     <string name="ko_group_player_screen">재생 화면</string>
     <string name="ko_group_player_controls">버튼과 표시</string>
+    <string name="ko_collab_probe">공동 작업 플레이리스트 확인</string>
+    <string name="ko_collab_probe_subtitle">플레이리스트 화면의 구조만 읽어서 복사해요 (이름·곡·사람은 빼요)</string>
+    <string name="ko_collab_probe_running">%2$d개 중 %1$d번째 확인 중…</string>
+    <string name="ko_collab_probe_copied">복사했어요. 대화창에 붙여 넣어 주세요</string>
+    <string name="ko_collab_probe_failed">확인하지 못했어요. 다시 시도해 주세요</string>
+    <string name="ko_collab_probe_signed_out">먼저 로그인해 주세요</string>
 </resources>

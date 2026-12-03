@@ -2695,6 +2695,12 @@ fun SettingsScreen(
             row(lyricsHintsTitle, "hint", "tip", "lyrics", "안내", "도움말", "가사", "버튼") {
                 com.music.bitchord.ui.components.LyricsHintsResetRow(lyricsHintsTitle)
             }
+            val collabProbeTitle = stringResource(R.string.ko_collab_probe)
+            griffin {
+                row(collabProbeTitle, "collaborative", "playlist", "diagnostic", "공동", "플레이리스트", "진단", "확인") {
+                    com.music.bitchord.ui.components.CollabProbeRow(collabProbeTitle)
+                }
+            }
             val aboutTitle = stringResource(R.string.about_griffin_row)
             row(aboutTitle, "about", "version", "license", "bitchord", "griffin", "정보", "버전", "라이선스", "그리핀", "원본") {
                 com.music.bitchord.ui.components.AboutGriffinRow(aboutTitle)

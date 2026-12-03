@@ -753,4 +753,10 @@ Adding: %4$s
     <string name="ko_group_lyrics_anywhere">Lyrics outside the app</string>
     <string name="ko_group_player_screen">Player screen</string>
     <string name="ko_group_player_controls">Buttons and info</string>
+    <string name="ko_collab_probe">Check collaborative playlists</string>
+    <string name="ko_collab_probe_subtitle">Reads only how your playlist pages are built (no names, songs or people) and copies it</string>
+    <string name="ko_collab_probe_running">Checking %1$d of %2$d…</string>
+    <string name="ko_collab_probe_copied">Copied. Paste it in the chat</string>
+    <string name="ko_collab_probe_failed">Couldn\'t check. Try again</string>
+    <string name="ko_collab_probe_signed_out">Sign in first</string>
 </resources>

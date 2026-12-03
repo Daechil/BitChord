@@ -32,6 +32,8 @@ class ChartsProbe {
                 val result = runCatching {
                     when {
                         entry.startsWith("browse:") -> Innertube.browse(entry.removePrefix("browse:"))
+                        // The phone app's own pages (Samples lives only there).
+                        entry.startsWith("mobile:") -> Innertube.browseMobile(entry.removePrefix("mobile:"))
                         else -> Innertube.browseWithForm("FEmusic_charts", listOf(entry))
                     }
                 }

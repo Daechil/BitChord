@@ -2095,6 +2095,8 @@ data class Sample(
     val startMs: Long,
     val endMs: Long?,
     val albumBrowseId: String?,
+    /** A music video (YouTube's own samples are) rather than a plain track. */
+    val isVideo: Boolean = true,
 )
 
 data class SamplesPage(val samples: List<Sample>, val continuation: String?)

@@ -142,7 +142,7 @@ object KoSamples {
             val before = items.value.size
             add(
                 songs.take(12).map { song ->
-                    Sample(song.videoId, song.title, song.artist, song.thumbnailUrl, startMs = UNKNOWN_START, endMs = null, albumBrowseId = null)
+                    Sample(song.videoId, song.title, song.artist, song.thumbnailUrl, startMs = UNKNOWN_START, endMs = null, albumBrowseId = null, isVideo = song.isVideo)
                 },
             )
             if (items.value.size - before >= 2) return
@@ -337,10 +337,11 @@ private fun SamplesScreen(onClose: () -> Unit) {
         onDispose { clips.player.removeListener(listener) }
     }
 
-    // The page settled on is the clip heard; three from the end, the next page is asked for.
+    // The page settled on is the clip heard. Keyed on its video, not the list:
+    // the feed growing (or a best part being filled in) mustn't restart it.
     LaunchedEffect(clips) {
-        snapshotFlow { pager.settledPage to KoSamples.items.value.size }.collect { (page, count) ->
-            if (count - page <= 3) launch { KoSamples.loadMore() }
+        snapshotFlow { pager.settledPage to items.getOrNull(pager.settledPage)?.videoId }.collect { (page, id) ->
+            if (id == null) return@collect
             val sample = KoSamples.items.value.getOrNull(page) ?: return@collect
             paused = false
             unplayable = false
@@ -350,6 +351,10 @@ private fun SamplesScreen(onClose: () -> Unit) {
             // The next one's best part is found while this one plays.
             KoSamples.items.value.getOrNull(page + 1)?.let { launch { KoSamples.withStart(context.applicationContext, it) } }
         }
+    }
+    // Three from the end, more is asked for.
+    LaunchedEffect(pager.settledPage, items.size) {
+        if (items.isNotEmpty() && items.size - pager.settledPage <= 3) KoSamples.loadMore()
     }
     LaunchedEffect(paused, hidden) {
         if (paused || hidden) clips.player.pause() else if (clips.key != null) clips.player.play()
@@ -394,7 +399,7 @@ private fun SamplesScreen(onClose: () -> Unit) {
                         clips.player.pause()
                         onClose()
                         KoSamples.onItemClick?.invoke(
-                            ShelfItem(sample.title, sample.artist, sample.thumbnailUrl, sample.videoId, null, isVideo = true),
+                            ShelfItem(sample.title, sample.artist, sample.thumbnailUrl, sample.videoId, null, isVideo = sample.isVideo),
                         )
                     },
                     onAlbum = sample.albumBrowseId?.let { album ->
@@ -443,6 +448,11 @@ private fun SamplePage(
     val liked = overrides[sample.videoId] == LikeStatus.LIKE
     var likeFailed by remember(sample.videoId) { mutableStateOf<Int?>(null) }
     val signedIn = Innertube.cookie != null
+    // YouTube's frame-at-a-time art, else the video's own still if that won't load.
+    val art = sample.thumbnailUrl ?: "https://i.ytimg.com/vi/${sample.videoId}/hqdefault.jpg"
+    val fallbackArt = androidx.compose.ui.graphics.painter.ColorPainter(Color.DarkGray).let { dark ->
+        coil3.compose.rememberAsyncImagePainter("https://i.ytimg.com/vi/${sample.videoId}/hqdefault.jpg", error = dark)
+    }
 
     Box(
         Modifier
@@ -451,8 +461,9 @@ private fun SamplePage(
     ) {
         // The cover twice: blurred across the screen, and whole in the middle.
         AsyncImage(
-            model = sample.thumbnailUrl,
+            model = art,
             contentDescription = null,
+            error = fallbackArt,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
@@ -460,8 +471,9 @@ private fun SamplePage(
         )
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
         AsyncImage(
-            model = sample.thumbnailUrl,
+            model = art,
             contentDescription = null,
+            error = fallbackArt,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxWidth()

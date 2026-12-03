@@ -28,7 +28,24 @@ class ChartsProbe {
         all.firstOrNull { it.startsWith("@") }?.removePrefix("@")?.let { tag -> Innertube.appLanguage = { tag } }
         out.append("locale: ${Innertube.currentLocaleTag}\n\n")
         runBlocking(Dispatchers.IO) {
-            for (entry in all.filterNot { it.startsWith("@") }) {
+            // Samples as the app reads them: two pages, the second by its continuation.
+            if ("samples" in all) {
+                var token: String? = null
+                repeat(3) { page ->
+                    if (page > 0 && token == null) return@repeat
+                    val raw = runCatching {
+                        token?.let { Innertube.browseMobileContinuation(it) } ?: Innertube.browseMobile("FEmusic_immersive")
+                    }
+                    raw.onFailure { out.append("samples page $page: error ${it.javaClass.simpleName} ${it.message?.take(200)}\n\n") }
+                    val body = raw.getOrNull() ?: return@repeat
+                    val parsed = com.music.bitchord.data.innertube.InnertubeParser.parseSamples(body)
+                    out.append("## samples page $page: top keys ${body.keys}, ${parsed.samples.size} samples, next=${parsed.continuation != null}\n")
+                    parsed.samples.forEach { out.append("- ${it.title} / ${it.artist} ${it.startMs}-${it.endMs} album=${it.albumBrowseId != null} thumb=${it.thumbnailUrl?.take(60)}\n") }
+                    out.append('\n')
+                    token = parsed.continuation
+                }
+            }
+            for (entry in all.filterNot { it.startsWith("@") || it == "samples" }) {
                 val result = runCatching {
                     when {
                         entry.startsWith("browse:") -> Innertube.browse(entry.removePrefix("browse:"))

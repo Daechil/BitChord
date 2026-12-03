@@ -589,6 +589,21 @@ object Innertube {
         }
 
     /**
+     * KO: the next page of a [browseMobile] page (Samples), asked as the same
+     * anonymous phone client the first page came from: its token means nothing
+     * to the signed-in web client [browseContinuation] asks as.
+     */
+    suspend fun browseMobileContinuation(token: String): JsonObject =
+        postMusicAnonymous(
+            endpoint = "browse",
+            clientId = ANDROID_MUSIC_CLIENT_ID,
+            clientName = "ANDROID_MUSIC",
+            clientVersion = ANDROID_MUSIC_VERSION,
+        ) {
+            put("continuation", token)
+        }
+
+    /**
      * The next page of a paged browse response — playlists and library feeds
      * come back roughly 100 rows at a time. YouTube Music takes the token as
      * query parameters rather than in the body, and answers with a bare

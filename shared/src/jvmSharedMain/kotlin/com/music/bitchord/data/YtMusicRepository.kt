@@ -1068,6 +1068,14 @@ object YtMusicRepository {
         InnertubeParser.parsePodcastShelves(Innertube.browse("FEmusic_podcasts"))
     }
 
+    /** KO: Samples, a page at a time: the first with no [continuation], then the token each page gives. */
+    suspend fun samples(continuation: String? = null): Result<com.music.bitchord.data.innertube.SamplesPage> =
+        call("samples") {
+            InnertubeParser.parseSamples(
+                continuation?.let { Innertube.browseMobileContinuation(it) } ?: Innertube.browseMobile("FEmusic_immersive"),
+            )
+        }
+
     /** KO: the podcasts this account follows (signed in only). */
     suspend fun libraryPodcasts(): Result<List<ShelfItem>> = call("libraryPodcasts") {
         libraryItemsPaged("FEmusic_library_non_music_audio_list")

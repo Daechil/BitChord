@@ -34,6 +34,13 @@ class ChartsProbe {
                         entry.startsWith("browse:") -> Innertube.browse(entry.removePrefix("browse:"))
                         // The phone app's own pages (Samples lives only there).
                         entry.startsWith("mobile:") -> Innertube.browseMobile(entry.removePrefix("mobile:"))
+                        // One item in full, and how the page continues.
+                        entry.startsWith("full:") -> Innertube.browseMobile(entry.removePrefix("full:")).also { r ->
+                            val first = r.o("contents").o("singleColumnBrowseResultsRenderer").a("tabs")?.firstOrNull().obj()
+                                .o("tabRenderer").o("content").o("sectionListRenderer")
+                            out.append("## first item of ${entry}\n\n```\n${shortJson(first.a("contents")?.firstOrNull() ?: JsonObject(emptyMap()), 12000)}\n```\n\n")
+                            out.append("continuations: ${shortJson(first.a("continuations") ?: JsonArray(emptyList()), 600)}\n\n")
+                        }
                         else -> Innertube.browseWithForm("FEmusic_charts", listOf(entry))
                     }
                 }

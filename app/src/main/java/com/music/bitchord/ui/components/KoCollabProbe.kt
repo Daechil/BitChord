@@ -50,6 +50,7 @@ object CollabProbe {
         val out = StringBuilder("Griffin collab check · ${playlists.size} playlists\n")
         val keyCounts = HashMap<String, Int>()
         val pages = ArrayList<String>()
+        var detailPage: JsonObject? = null
         playlists.forEachIndexed { n, (id, title) ->
             progress(n + 1, playlists.size)
             val page = runCatching { Innertube.browse(id) }.getOrNull()
@@ -62,6 +63,7 @@ object CollabProbe {
             val labels = sortedSetOf<String>()
             val rowKeys = sortedSetOf<String>()
             walk(page, "", title, hints, enums, labels, rowKeys)
+            if (detailPage == null && "contributorsAvatars" in rowKeys) detailPage = page
             hints.forEach { keyCounts[it.substringAfterLast('.')] = (keyCounts[it.substringAfterLast('.')] ?: 0) + 1 }
             val header = page.o("header")?.keys?.firstOrNull()
                 ?: page.o("contents").o("twoColumnBrowseResultsRenderer")?.let { "twoColumn" }
@@ -70,11 +72,32 @@ object CollabProbe {
                 append("#${n + 1}: header=$header")
                 // The likeliest first, so the cut keeps them: sharing is on every row.
                 val ranked = hints.sortedBy { if (STRONG.containsMatchIn(it.substringAfterLast('.'))) 0 else 1 }
-                if (hints.isNotEmpty()) append("\n  hints: ${ranked.take(25).joinToString(" | ")}")
+                if (hints.isNotEmpty()) append("\n  hints: ${ranked.filter { STRONG.containsMatchIn(it.substringAfterLast('.')) }.joinToString(" | ").ifEmpty { "-" }}")
                 if (enums.isNotEmpty()) append("\n  enums: ${enums.joinToString(", ")}")
                 if (labels.isNotEmpty()) append("\n  menu: ${labels.joinToString(", ")}")
                 if (rowKeys.isNotEmpty()) append("\n  row keys: ${rowKeys.joinToString(",")}")
             }
+        }
+        // The parts that matter, in detail, from one collaborative playlist (rows with
+        // contributors) — shape only: every string not a fixed name becomes <text n>.
+        detailPage?.let { page ->
+            out.append("## detail\n")
+            fun dump(label: String, el: JsonElement?) {
+                if (el != null) out.append("$label: ").append(skeleton(el, 0)).append('\n')
+            }
+            val edit = findFirst(page, "musicPlaylistEditHeaderRenderer")
+            dump("collaborationSettingsCommand", (edit as? JsonObject)?.get("collaborationSettingsCommand"))
+            dump("collaborationSettingsDisabled", (edit as? JsonObject)?.get("collaborationSettingsDisabled"))
+            dump("facepile", findFirst(page, "facepile"))
+            val row = findFirst(page, "contributorsAvatars")?.let { findParentRow(page) }
+            dump("row.contributorsAvatars", (row as? JsonObject)?.get("contributorsAvatars"))
+            dump("row.engagementBar", (row as? JsonObject)?.get("engagementBar"))
+            dump("row.playlistItemData", (row as? JsonObject)?.get("playlistItemData"))
+            val mutations = (page["frameworkUpdates"] as? JsonObject)?.get("entityBatchUpdate")
+                .let { (it as? JsonObject)?.get("mutations") as? JsonArray }.orEmpty()
+            mutations.filter { m -> ((m as? JsonObject)?.get("payload") as? JsonObject)?.keys?.any { STRONG.containsMatchIn(it) || it.contains("laylist") } == true }
+                .take(4)
+                .forEach { dump("mutation", (it as JsonObject)["payload"]) }
         }
         out.append("hint keys: ").append(keyCounts.entries.sortedByDescending { it.value }.joinToString { "${it.key}×${it.value}" }).append('\n')
         pages.forEach { out.append(it).append('\n') }
@@ -82,6 +105,42 @@ object CollabProbe {
     }
 
     private fun JsonObject?.o(key: String) = this?.get(key) as? JsonObject
+
+    /** Fixed names (ICON_NAME, MUSIC_PAGE_TYPE_…): kept. Everything else a person could have written: not. */
+    private val ENUM_VALUE = Regex("[A-Z][A-Z0-9_]{2,60}")
+
+    /** Keys whose values are a playlist's, a video's or a person's id, or a link: always hidden. */
+    private val ID_KEY = Regex("(?i)id$|ids$|url|token|params|key$|entity|tracking|signature|serialized")
+
+    /** [el] with its structure and fixed names, and no text, id or link of anyone's. */
+    private fun skeleton(el: JsonElement, depth: Int, key: String = ""): String = when {
+        depth > 14 -> "…"
+        el is JsonObject -> el.entries.joinToString(",", "{", "}") { (k, v) ->
+            if (k == "clickTrackingParams" || k == "loggingDirectives" || k == "trackingParams") "$k:-"
+            else "$k:${skeleton(v, depth + 1, k)}"
+        }
+        el is JsonArray -> if (el.isEmpty()) "[]" else
+            "[${el.size}x " + el.take(2).joinToString(" | ") { skeleton(it, depth + 1, key) } + "]"
+        el is JsonPrimitive && el.isString -> {
+            val v = el.content
+            if (!ID_KEY.containsMatchIn(key) && ENUM_VALUE.matches(v)) v else "<text ${v.length}>"
+        }
+        else -> el.toString()
+    }
+
+    private fun findFirst(el: JsonElement?, key: String): JsonElement? = when (el) {
+        is JsonObject -> el[key] ?: el.values.firstNotNullOfOrNull { findFirst(it, key) }
+        is JsonArray -> el.firstNotNullOfOrNull { findFirst(it, key) }
+        else -> null
+    }
+
+    /** The first song row that carries contributors. */
+    private fun findParentRow(el: JsonElement?): JsonObject? = when (el) {
+        is JsonObject -> (el["musicResponsiveListItemRenderer"] as? JsonObject)?.takeIf { "contributorsAvatars" in it }
+            ?: el.values.firstNotNullOfOrNull { findParentRow(it) }
+        is JsonArray -> el.firstNotNullOfOrNull { findParentRow(it) }
+        else -> null
+    }
 
     private fun walk(
         el: JsonElement,

@@ -209,53 +209,122 @@ object KoSamples {
 }
 
 /**
- * The one player the clips play on. Clipped to the sample's own part and looped,
- * read off the same YouTube Opus cache the lyrics share video uses — outside the
- * app's queue, so a clip is never a play.
+ * The players the clips play on: two, taking turns, so the next card's clip is
+ * already loaded at its start while this one plays, and a swipe starts it at
+ * once. Each clip is clipped to the sample's own part and looped, read off the
+ * same YouTube Opus cache the lyrics share video uses — outside the app's
+ * queue, so a clip is never a play.
+ *
+ * Only the deck being heard reports to the screen ([onError], [onStolen]): the
+ * other one pausing as the turn passes is not the listener pausing.
  */
 @OptIn(UnstableApi::class)
 private class SampleClipPlayer(context: Context) {
-    val player: ExoPlayer = ExoPlayer.Builder(context).build().apply {
-        setAudioAttributes(
-            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-            /* handleAudioFocus = */ true,
-        )
-        repeatMode = Player.REPEAT_MODE_ONE
+    private class Deck(val player: ExoPlayer) {
+        var key: String? = null
     }
 
-    var key: String? = null
-        private set
+    var onError: () -> Unit = {}
+    /** Something else took the sound (a call, the app's own music). */
+    var onStolen: () -> Unit = {}
+
+    private val decks = Array(2) { Deck(newPlayer(context)) }
+    private var live = 0
+
+    /** The player being heard. */
+    val player: ExoPlayer get() = decks[live].player
+
+    /** The clip being heard, if any. */
+    val key: String? get() = decks[live].key
+
+    init {
+        decks.forEach { deck ->
+            deck.player.addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    if (deck === decks[live]) onError()
+                }
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    val p = deck.player
+                    if (deck === decks[live] && !isPlaying && p.playbackState == Player.STATE_READY && !p.playWhenReady) onStolen()
+                }
+            })
+        }
+    }
+
+    private fun newPlayer(context: Context): ExoPlayer = ExoPlayer.Builder(context)
+        // A clip is half a minute: no need to read far ahead, least of all on the waiting deck.
+        .setLoadControl(
+            androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(5_000, 15_000, 1_000, 2_000)
+                .build(),
+        )
+        .build().apply {
+            setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                /* handleAudioFocus = */ true,
+            )
+            repeatMode = Player.REPEAT_MODE_ONE
+        }
+
+    private fun ready(deck: Deck, id: String) = deck.key == id && deck.player.playbackState != Player.STATE_IDLE
 
     /** Starts [sample]; false when there is nothing to read it from yet. */
     fun play(sample: Sample): Boolean {
+        val current = decks[live]
         // The same clip carries on, unless it failed: then it is loaded afresh.
-        if (key == sample.videoId && player.playbackState != Player.STATE_IDLE) {
-            player.play()
+        if (ready(current, sample.videoId)) {
+            current.player.play()
             return true
         }
+        val waiting = decks[1 - live]
+        if (ready(waiting, sample.videoId)) {
+            current.player.pause()
+            live = 1 - live
+            waiting.player.seekTo(0)
+            waiting.player.playWhenReady = true
+            return true
+        }
+        current.player.pause()
+        if (!load(current, sample)) return false
+        current.player.playWhenReady = true
+        return true
+    }
+
+    /** Loads [sample] on the waiting deck, at its start, silent until [play] turns to it. */
+    fun prime(sample: Sample) {
+        if (sample.startMs == KoSamples.UNKNOWN_START) return
+        if (decks[live].key == sample.videoId || ready(decks[1 - live], sample.videoId)) return
+        val waiting = decks[1 - live]
+        waiting.player.playWhenReady = false
+        load(waiting, sample)
+    }
+
+    private fun load(deck: Deck, sample: Sample): Boolean {
         val (factory, uri) = AudioCache.opusShareSource(sample.videoId) ?: return false
-        val end = sample.endMs ?: (sample.startMs + KoSamples.DEFAULT_CLIP_MS)
         val item = MediaItem.Builder()
             .setUri(uri)
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(sample.startMs)
-                    .setEndPositionMs(end)
+                    .setStartPositionMs(sample.startMs.coerceAtLeast(0))
+                    .setEndPositionMs(clipEnd(sample))
                     .build(),
             )
             .build()
-        player.setMediaSource(DefaultMediaSourceFactory(factory).createMediaSource(item))
-        player.prepare()
-        player.playWhenReady = true
-        key = sample.videoId
+        deck.player.setMediaSource(DefaultMediaSourceFactory(factory).createMediaSource(item))
+        deck.player.prepare()
+        deck.key = sample.videoId
         return true
     }
 
-    fun clipLength(sample: Sample): Long = (sample.endMs ?: (sample.startMs + KoSamples.DEFAULT_CLIP_MS)) - sample.startMs
+    private fun clipEnd(sample: Sample) = sample.endMs ?: (sample.startMs.coerceAtLeast(0) + KoSamples.DEFAULT_CLIP_MS)
+
+    fun clipLength(sample: Sample): Long = clipEnd(sample) - sample.startMs.coerceAtLeast(0)
 
     fun release() {
-        player.release()
-        key = null
+        decks.forEach {
+            it.player.release()
+            it.key = null
+        }
     }
 }
 
@@ -354,19 +423,15 @@ private fun SamplesScreen(onClose: () -> Unit) {
 
     LaunchedEffect(Unit) { if (KoSamples.items.value.isEmpty()) KoSamples.loadMore() }
 
-    // A clip that fails to load says so rather than sitting silent.
     DisposableEffect(clips) {
-        val listener = object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) {
-                unplayable = true
-            }
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                // Another player took the sound (a call, the app's own music): show it as paused.
-                if (!isPlaying && clips.player.playbackState == Player.STATE_READY && !clips.player.playWhenReady) paused = true
-            }
+        // A clip that fails to load says so rather than sitting silent; one whose
+        // sound was taken shows as paused.
+        clips.onError = { unplayable = true }
+        clips.onStolen = { paused = true }
+        onDispose {
+            clips.onError = {}
+            clips.onStolen = {}
         }
-        clips.player.addListener(listener)
-        onDispose { clips.player.removeListener(listener) }
     }
 
     // The page settled on is the clip heard. Keyed on its video, not the list:
@@ -382,7 +447,13 @@ private fun SamplesScreen(onClose: () -> Unit) {
             if (pager.settledPage != page) return@collect
             unplayable = !clips.play(ready)
             // The next one's best part is found while this one plays.
-            KoSamples.items.value.getOrNull(page + 1)?.let { launch { KoSamples.withStart(context.applicationContext, it) } }
+            // ...and its clip loaded on the other deck, so the swipe starts it at once.
+            KoSamples.items.value.getOrNull(page + 1)?.let { next ->
+                launch {
+                    val primed = KoSamples.withStart(context.applicationContext, next)
+                    if (pager.settledPage == page && !unplayable) clips.prime(primed)
+                }
+            }
         }
     }
     // Three from the end, more is asked for.

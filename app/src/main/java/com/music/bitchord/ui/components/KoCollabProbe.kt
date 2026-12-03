@@ -32,6 +32,9 @@ object CollabProbe {
     /** Key names that may be about sharing a playlist with others. */
     private val HINT = Regex("(?i)collab|invite|contributor|facepile|avatarstack|owner|editable|privacy|share|addedby|byline")
 
+    /** Of those, the ones most likely to be the collaborative part itself. */
+    private val STRONG = Regex("(?i)collab|invite|contributor|facepile|avatarstack|addedby")
+
     /** Keys whose string values are fixed names (enums, icons), never someone's words. */
     private val ENUM_KEYS = setOf("iconType", "iconName", "pageType", "privacyStatus", "sharePanelType", "musicVideoType")
 
@@ -65,7 +68,9 @@ object CollabProbe {
                 ?: "-"
             pages += buildString {
                 append("#${n + 1}: header=$header")
-                if (hints.isNotEmpty()) append("\n  hints: ${hints.take(25).joinToString(" | ")}")
+                // The likeliest first, so the cut keeps them: sharing is on every row.
+                val ranked = hints.sortedBy { if (STRONG.containsMatchIn(it.substringAfterLast('.'))) 0 else 1 }
+                if (hints.isNotEmpty()) append("\n  hints: ${ranked.take(25).joinToString(" | ")}")
                 if (enums.isNotEmpty()) append("\n  enums: ${enums.joinToString(", ")}")
                 if (labels.isNotEmpty()) append("\n  menu: ${labels.joinToString(", ")}")
                 if (rowKeys.isNotEmpty()) append("\n  row keys: ${rowKeys.joinToString(",")}")

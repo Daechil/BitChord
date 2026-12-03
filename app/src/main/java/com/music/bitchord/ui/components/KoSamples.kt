@@ -119,19 +119,23 @@ object KoSamples {
         if (loading.value) return
         loading.value = true
         failed.value = false
-        val before = items.value.size
-        if (!started || next != null) {
-            YtMusicRepository.samples(next.takeIf { started }).fold(
-                onSuccess = { page ->
-                    add(page.samples)
-                    next = page.continuation
-                    started = true
-                },
-                onFailure = { if (items.value.isEmpty()) failed.value = true },
-            )
+        // Closing the screen cancels this midway; it must not stay "loading" for good.
+        try {
+            val before = items.value.size
+            if (!started || next != null) {
+                YtMusicRepository.samples(next.takeIf { started }).fold(
+                    onSuccess = { page ->
+                        add(page.samples)
+                        next = page.continuation
+                        started = true
+                    },
+                    onFailure = { if (items.value.isEmpty()) failed.value = true },
+                )
+            }
+            if (items.value.size - before < 2 && items.value.isNotEmpty()) topUpFromRadio()
+        } finally {
+            loading.value = false
         }
-        if (items.value.size - before < 2 && items.value.isNotEmpty()) topUpFromRadio()
-        loading.value = false
     }
 
     private suspend fun topUpFromRadio() {
@@ -201,7 +205,8 @@ private class SampleClipPlayer(context: Context) {
 
     /** Starts [sample]; false when there is nothing to read it from yet. */
     fun play(sample: Sample): Boolean {
-        if (key == sample.videoId) {
+        // The same clip carries on, unless it failed: then it is loaded afresh.
+        if (key == sample.videoId && player.playbackState != Player.STATE_IDLE) {
             player.play()
             return true
         }

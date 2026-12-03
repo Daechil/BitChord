@@ -109,11 +109,17 @@ object CollabProbe {
     /** Fixed names (ICON_NAME, MUSIC_PAGE_TYPE_…): kept. Everything else a person could have written: not. */
     private val ENUM_VALUE = Regex("[A-Z][A-Z0-9_]{2,60}")
 
+    /**
+     * Keys whose values are fixed names. Only these keep their value: an all-caps
+     * playlist title or name would otherwise pass for one.
+     */
+    private val ENUM_KEY = Regex("(?i)(type|icon|iconname|style|status|state|size|action|position|mode|privacy|shape|variant|alignment)$")
+
     /** Keys whose values are a playlist's, a video's or a person's id, or a link: always hidden. */
     private val ID_KEY = Regex("(?i)id$|ids$|url|token|params|key$|entity|tracking|signature|serialized")
 
     /** [el] with its structure and fixed names, and no text, id or link of anyone's. */
-    private fun skeleton(el: JsonElement, depth: Int, key: String = ""): String = when {
+    internal fun skeleton(el: JsonElement, depth: Int = 0, key: String = ""): String = when {
         depth > 14 -> "…"
         el is JsonObject -> el.entries.joinToString(",", "{", "}") { (k, v) ->
             if (k == "clickTrackingParams" || k == "loggingDirectives" || k == "trackingParams") "$k:-"
@@ -123,7 +129,7 @@ object CollabProbe {
             "[${el.size}x " + el.take(2).joinToString(" | ") { skeleton(it, depth + 1, key) } + "]"
         el is JsonPrimitive && el.isString -> {
             val v = el.content
-            if (!ID_KEY.containsMatchIn(key) && ENUM_VALUE.matches(v)) v else "<text ${v.length}>"
+            if (ENUM_KEY.containsMatchIn(key) && !ID_KEY.containsMatchIn(key) && ENUM_VALUE.matches(v)) v else "<text ${v.length}>"
         }
         else -> el.toString()
     }

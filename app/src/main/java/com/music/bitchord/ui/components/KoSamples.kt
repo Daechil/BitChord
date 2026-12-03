@@ -184,9 +184,14 @@ object KoSamples {
     suspend fun withStart(context: Context, sample: Sample): Sample {
         if (sample.startMs != UNKNOWN_START) return sample
         val song = com.music.bitchord.data.model.Song(sample.videoId, sample.title, sample.artist, sample.thumbnailUrl)
-        val start = runCatching {
+        // A lookup cut short (the screen closed) is not a start of 0: it is asked again next time.
+        val start = try {
             com.music.bitchord.ui.replay.year.BestParts.startFor(context, song).startMs
-        }.getOrDefault(0L).coerceAtLeast(0L)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            0L
+        }.coerceAtLeast(0L)
         val resolved = sample.copy(startMs = start, endMs = start + DEFAULT_CLIP_MS)
         items.value = items.value.map { if (it.videoId == sample.videoId && it.startMs == UNKNOWN_START) resolved else it }
         return resolved

@@ -231,6 +231,7 @@ object HomePodcasts {
     val shelves: StateFlow<Map<HomeSection, List<ShelfItem>>> = _shelves.asStateFlow()
     private var loadedAt = 0L
     private var loadedFor: Pair<Set<HomeSection>, Boolean>? = null
+    private var shownSignedIn: Boolean? = null
 
     suspend fun refresh(wanted: Set<HomeSection>, signedIn: Boolean) {
         val key = wanted to signedIn
@@ -242,22 +243,31 @@ object HomePodcasts {
             return
         }
         val next = HashMap<HomeSection, List<ShelfItem>>()
+        var failed = false
         if (HomeSection.PODCAST_CONTINUE in wanted || HomeSection.PODCAST_POPULAR in wanted) {
-            YtMusicRepository.podcastsPage().getOrNull()?.let { page ->
+            YtMusicRepository.podcastsPage().onFailure { failed = true }.getOrNull()?.let { page ->
                 val (continuing, recommended) = podcastCards(page)
                 if (signedIn) next[HomeSection.PODCAST_CONTINUE] = continuing
                 next[HomeSection.PODCAST_POPULAR] = recommended
             }
         }
         if (signedIn && HomeSection.PODCAST_SUBSCRIBED in wanted) {
-            YtMusicRepository.libraryPodcasts().getOrNull()?.let { shows ->
+            YtMusicRepository.libraryPodcasts().onFailure { failed = true }.getOrNull()?.let { shows ->
                 // The library's automatic lists (new episodes, saved for later) are not shows.
                 next[HomeSection.PODCAST_SUBSCRIBED] = shows.filter { it.browseId?.startsWith("MPSP") == true }
             }
         }
-        _shelves.value = next.filterKeys { it in wanted }
-        loadedAt = System.currentTimeMillis()
-        loadedFor = key
+        // A part that failed keeps what it showed before (for the same sign-in only, never another
+        // account's), and isn't remembered as loaded, so the next feed load asks again.
+        val kept = if (failed && shownSignedIn == signedIn) _shelves.value else emptyMap()
+        _shelves.value = (kept + next).filterKeys { it in wanted }
+        shownSignedIn = signedIn
+        if (!failed) {
+            loadedAt = System.currentTimeMillis()
+            loadedFor = key
+        } else {
+            loadedFor = null
+        }
     }
 }
 

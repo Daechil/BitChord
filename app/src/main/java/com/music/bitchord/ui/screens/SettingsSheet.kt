@@ -3618,6 +3618,8 @@ internal fun SettingsRow(
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    // A long title gives way to the tag and badge rather than pushing them off.
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 if (LocalGriffinRow.current) {
                     Spacer(Modifier.width(8.dp))

@@ -778,4 +778,5 @@ Adding: %4$s
     <string name="ko_samples_playlists_failed">Couldn\'t load your playlists</string>
     <string name="ko_samples_no_playlists">You haven\'t made a playlist yet</string>
     <string name="ko_samples_sign_in_save">Sign in to save songs</string>
+    <string name="ko_samples_hint">Swipe up for the next one · double-tap to like</string>
 </resources>

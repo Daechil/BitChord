@@ -777,4 +777,5 @@
     <string name="ko_samples_playlists_failed">재생목록을 불러오지 못했어요</string>
     <string name="ko_samples_no_playlists">아직 만든 재생목록이 없어요</string>
     <string name="ko_samples_sign_in_save">저장은 로그인하면 쓸 수 있어요</string>
+    <string name="ko_samples_hint">위로 넘기면 다음 샘플 · 두 번 누르면 좋아요</string>
 </resources>

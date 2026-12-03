@@ -53,6 +53,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -105,6 +107,15 @@ object KoSamples {
 
     /** What the app does with a song or album picked from here (the charts' own handler). */
     var onItemClick: ((ShelfItem) -> Unit)? = null
+
+    /** The page last looked at, to come back to while the app stays open. */
+    var lastPage = 0
+
+    private const val HINT_KEY = "ko_samples_hint_seen"
+    fun hintSeen(context: Context) =
+        context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE).getBoolean(HINT_KEY, false)
+    fun markHintSeen(context: Context) =
+        context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE).edit().putBoolean(HINT_KEY, true).apply()
 
     /** Clips with no end of their own play this long. */
     const val DEFAULT_CLIP_MS = 30_000L
@@ -412,7 +423,10 @@ private fun SamplesScreen(onClose: () -> Unit) {
     val clips = remember { SampleClipPlayer(context.applicationContext) }
     DisposableEffect(clips) { onDispose { clips.release() } }
 
-    val pager = rememberPagerState { items.size }
+    // Back where it was left, this time the app is open.
+    val pager = rememberPagerState(initialPage = KoSamples.lastPage.coerceIn(0, (items.size - 1).coerceAtLeast(0))) { items.size }
+    // How to use it, the first time only: gone with the first swipe.
+    var showHint by remember { mutableStateOf(!KoSamples.hintSeen(context)) }
     var paused by remember { mutableStateOf(false) }
     var unplayable by remember { mutableStateOf(false) }
     // A line under the title for what an action just did ("saved to …").
@@ -445,6 +459,11 @@ private fun SamplesScreen(onClose: () -> Unit) {
         snapshotFlow { pager.settledPage to items.getOrNull(pager.settledPage)?.videoId }.collect { (page, id) ->
             if (id == null) return@collect
             val sample = KoSamples.items.value.getOrNull(page) ?: return@collect
+            KoSamples.lastPage = page
+            if (showHint && page > 0) {
+                showHint = false
+                KoSamples.markHintSeen(context)
+            }
             paused = false
             unplayable = false
             notice = null
@@ -549,6 +568,22 @@ private fun SamplesScreen(onClose: () -> Unit) {
             }
         }
 
+        AnimatedVisibility(
+            visible = showHint && items.isNotEmpty(),
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center).padding(top = 260.dp),
+        ) {
+            Text(
+                stringResource(R.string.ko_samples_hint),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+                modifier = Modifier
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+
         savingFor?.let { sample ->
             SamplesSavePicker(
                 sample = sample,
@@ -604,10 +639,33 @@ private fun SamplePage(
         coil3.compose.rememberAsyncImagePainter("https://i.ytimg.com/vi/${sample.videoId}/hqdefault.jpg", error = dark)
     }
 
+    val likedNow = androidx.compose.runtime.rememberUpdatedState(liked)
+    // A heart over the cover for a moment, after a double tap.
+    var burst by remember(sample.videoId) { mutableStateOf(0) }
+    fun like(to: Boolean) {
+        if (!signedIn) {
+            likeFailed = R.string.ko_samples_sign_in
+            return
+        }
+        scope.launch {
+            likeFailed = if (KoSamples.setLike(sample.videoId, to)) null else R.string.ko_samples_like_failed
+        }
+    }
+    LaunchedEffect(burst) { if (burst > 0) { delay(700); burst = -burst } }
+
     Box(
         Modifier
             .fillMaxSize()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTogglePause),
+            // One tap holds or plays on; two like it, as YouTube Music's own samples do.
+            .pointerInput(sample.videoId, signedIn) {
+                detectTapGestures(
+                    onTap = { onTogglePause() },
+                    onDoubleTap = {
+                        burst = kotlin.math.abs(burst) + 1
+                        if (!likedNow.value) like(true)
+                    },
+                )
+            },
     ) {
         // The cover twice: blurred across the screen, and whole in the middle.
         AsyncImage(
@@ -631,6 +689,14 @@ private fun SamplePage(
                 .padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(12.dp)),
         )
+        AnimatedVisibility(
+            visible = burst > 0,
+            enter = fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Icon(SfIcons.HeartFill, contentDescription = null, tint = Color.White, modifier = Modifier.size(96.dp))
+        }
         AnimatedVisibility(
             visible = current && paused,
             enter = fadeIn(),
@@ -689,13 +755,7 @@ private fun SamplePage(
                         icon = if (liked) SfIcons.HeartFill else SfIcons.Heart,
                         label = stringResource(R.string.ko_samples_like),
                     ) {
-                        if (!signedIn) {
-                            likeFailed = R.string.ko_samples_sign_in
-                            return@SampleAction
-                        }
-                        scope.launch {
-                            likeFailed = if (KoSamples.setLike(sample.videoId, !liked)) null else R.string.ko_samples_like_failed
-                        }
+                        like(!liked)
                     }
                     SampleAction(icon = SfIcons.AddToPlaylist, label = stringResource(R.string.ko_samples_save)) {
                         if (signedIn) onSave() else likeFailed = R.string.ko_samples_sign_in_save

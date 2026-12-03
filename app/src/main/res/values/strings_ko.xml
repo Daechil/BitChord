@@ -759,4 +759,14 @@ Adding: %4$s
     <string name="ko_collab_probe_copied">Copied. Paste it in the chat</string>
     <string name="ko_collab_probe_failed">Couldn\'t check. Try again</string>
     <string name="ko_collab_probe_signed_out">Sign in first</string>
+    <string name="ko_samples">Samples</string>
+    <string name="ko_samples_entry_subtitle">Swipe through short parts of songs</string>
+    <string name="ko_samples_failed">Couldn\'t load samples</string>
+    <string name="ko_samples_unplayable">Can\'t play this part right now. Play a song once, then try again</string>
+    <string name="ko_samples_close">Close</string>
+    <string name="ko_samples_like">Like</string>
+    <string name="ko_samples_full_song">Full song</string>
+    <string name="ko_samples_album">Album</string>
+    <string name="ko_samples_sign_in">Sign in to like songs</string>
+    <string name="ko_samples_like_failed">Couldn\'t save the like</string>
 </resources>

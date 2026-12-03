@@ -758,4 +758,14 @@
     <string name="ko_collab_probe_copied">복사했어요. 대화창에 붙여 넣어 주세요</string>
     <string name="ko_collab_probe_failed">확인하지 못했어요. 다시 시도해 주세요</string>
     <string name="ko_collab_probe_signed_out">먼저 로그인해 주세요</string>
+    <string name="ko_samples">샘플</string>
+    <string name="ko_samples_entry_subtitle">곡의 한 부분을 넘겨 가며 들어 봐요</string>
+    <string name="ko_samples_failed">샘플을 불러오지 못했어요</string>
+    <string name="ko_samples_unplayable">지금은 이 부분을 재생할 수 없어요. 곡을 한 번 재생한 뒤 다시 열어 주세요</string>
+    <string name="ko_samples_close">닫기</string>
+    <string name="ko_samples_like">좋아요</string>
+    <string name="ko_samples_full_song">전체 곡</string>
+    <string name="ko_samples_album">앨범</string>
+    <string name="ko_samples_sign_in">좋아요는 로그인하면 쓸 수 있어요</string>
+    <string name="ko_samples_like_failed">좋아요를 저장하지 못했어요</string>
 </resources>

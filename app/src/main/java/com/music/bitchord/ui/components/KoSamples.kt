@@ -1,0 +1,571 @@
+package com.music.bitchord.ui.components
+
+// KO: YouTube Music's Samples — short parts of songs, one screen each, swiped
+// through upwards. Each clip plays on a small player of its own, so nothing
+// lands in the queue, the history or Replay; taking audio focus pauses
+// whatever the app was playing, as opening any other player would.
+
+import android.content.Context
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import coil3.compose.AsyncImage
+import com.music.bitchord.R
+import com.music.bitchord.data.LikeState
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.innertube.Innertube
+import com.music.bitchord.data.innertube.Sample
+import com.music.bitchord.data.model.LikeStatus
+import com.music.bitchord.data.model.ShelfItem
+import com.music.bitchord.playback.AudioCache
+import com.music.bitchord.ui.icons.SfIcons
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/** The Samples feed: what has been fetched so far, and how to get more. */
+object KoSamples {
+    val open = MutableStateFlow(false)
+    val items = MutableStateFlow<List<Sample>>(emptyList())
+    val loading = MutableStateFlow(false)
+    val failed = MutableStateFlow(false)
+    private var next: String? = null
+    private var started = false
+
+    /** What the app does with a song or album picked from here (the charts' own handler). */
+    var onItemClick: ((ShelfItem) -> Unit)? = null
+
+    /** Clips with no end of their own play this long. */
+    const val DEFAULT_CLIP_MS = 30_000L
+
+    /** Which shown sample the next radio top-up grows from. */
+    private var seed = 0
+
+    /**
+     * Fetches more: the next page of YouTube's own samples, and — since a feed
+     * asked without an account soon goes round the same handful — songs from
+     * the radio of one already shown, played from their best part.
+     */
+    suspend fun loadMore() {
+        if (loading.value) return
+        loading.value = true
+        failed.value = false
+        val before = items.value.size
+        if (!started || next != null) {
+            YtMusicRepository.samples(next.takeIf { started }).fold(
+                onSuccess = { page ->
+                    add(page.samples)
+                    next = page.continuation
+                    started = true
+                },
+                onFailure = { if (items.value.isEmpty()) failed.value = true },
+            )
+        }
+        if (items.value.size - before < 2 && items.value.isNotEmpty()) topUpFromRadio()
+        loading.value = false
+    }
+
+    private suspend fun topUpFromRadio() {
+        repeat(3) {
+            val shown = items.value
+            val from = shown.getOrNull(seed++ % shown.size) ?: return
+            val songs = YtMusicRepository.radio(from.videoId).getOrNull().orEmpty()
+            val before = items.value.size
+            add(
+                songs.take(12).map { song ->
+                    Sample(song.videoId, song.title, song.artist, song.thumbnailUrl, startMs = UNKNOWN_START, endMs = null, albumBrowseId = null)
+                },
+            )
+            if (items.value.size - before >= 2) return
+        }
+    }
+
+    private fun add(more: List<Sample>) {
+        val known = items.value.mapTo(HashSet()) { it.videoId }
+        items.value = items.value + more.filter { it.videoId.length == 11 && known.add(it.videoId) }
+    }
+
+    /** A start not yet known: looked up from the song's best part as it comes up. */
+    const val UNKNOWN_START = -1L
+
+    /** [sample] with a start to play from, finding its best part when it has none. */
+    suspend fun withStart(context: Context, sample: Sample): Sample {
+        if (sample.startMs != UNKNOWN_START) return sample
+        val song = com.music.bitchord.data.model.Song(sample.videoId, sample.title, sample.artist, sample.thumbnailUrl)
+        val start = runCatching {
+            com.music.bitchord.ui.replay.year.BestParts.startFor(context, song).startMs
+        }.getOrDefault(0L).coerceAtLeast(0L)
+        val resolved = sample.copy(startMs = start, endMs = start + DEFAULT_CLIP_MS)
+        items.value = items.value.map { if (it.videoId == sample.videoId && it.startMs == UNKNOWN_START) resolved else it }
+        return resolved
+    }
+
+    /** Sets or clears the like on [videoId], on screen first and undone if YouTube says no. */
+    suspend fun setLike(videoId: String, liked: Boolean): Boolean {
+        val status = if (liked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
+        val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
+        LikeState.set(videoId, status)
+        return YtMusicRepository.rate(videoId, status).fold(
+            onSuccess = { true },
+            onFailure = { LikeState.set(videoId, previous); false },
+        )
+    }
+}
+
+/**
+ * The one player the clips play on. Clipped to the sample's own part and looped,
+ * read off the same YouTube Opus cache the lyrics share video uses — outside the
+ * app's queue, so a clip is never a play.
+ */
+@OptIn(UnstableApi::class)
+private class SampleClipPlayer(context: Context) {
+    val player: ExoPlayer = ExoPlayer.Builder(context).build().apply {
+        setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+            /* handleAudioFocus = */ true,
+        )
+        repeatMode = Player.REPEAT_MODE_ONE
+    }
+
+    var key: String? = null
+        private set
+
+    /** Starts [sample]; false when there is nothing to read it from yet. */
+    fun play(sample: Sample): Boolean {
+        if (key == sample.videoId) {
+            player.play()
+            return true
+        }
+        val (factory, uri) = AudioCache.opusShareSource(sample.videoId) ?: return false
+        val end = sample.endMs ?: (sample.startMs + KoSamples.DEFAULT_CLIP_MS)
+        val item = MediaItem.Builder()
+            .setUri(uri)
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(sample.startMs)
+                    .setEndPositionMs(end)
+                    .build(),
+            )
+            .build()
+        player.setMediaSource(DefaultMediaSourceFactory(factory).createMediaSource(item))
+        player.prepare()
+        player.playWhenReady = true
+        key = sample.videoId
+        return true
+    }
+
+    fun clipLength(sample: Sample): Long = (sample.endMs ?: (sample.startMs + KoSamples.DEFAULT_CLIP_MS)) - sample.startMs
+
+    fun release() {
+        player.release()
+        key = null
+    }
+}
+
+/** The way into Samples, at the top of Explore. */
+@Composable
+internal fun SamplesEntry() {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 20.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { KoSamples.open.value = true },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Icon(
+                SfIcons.Waves,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.ko_samples),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    stringResource(R.string.ko_samples_entry_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(SfIcons.Play, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The Samples screen, hosted with the other KO windows. */
+@Composable
+internal fun SamplesHost() {
+    val open by KoSamples.open.collectAsStateWithLifecycle()
+    if (!open) return
+    val close = { KoSamples.open.value = false }
+    Dialog(
+        onDismissRequest = close,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnClickOutside = false,
+        ),
+    ) {
+        val view = LocalView.current
+        val window = (view.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            window?.let {
+                it.setDimAmount(0f)
+                WindowCompat.getInsetsController(it, view).apply {
+                    isAppearanceLightStatusBars = false
+                    isAppearanceLightNavigationBars = false
+                }
+            }
+        }
+        SamplesScreen(onClose = close)
+    }
+}
+
+@Composable
+private fun SamplesScreen(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val items by KoSamples.items.collectAsStateWithLifecycle()
+    val loading by KoSamples.loading.collectAsStateWithLifecycle()
+    val failed by KoSamples.failed.collectAsStateWithLifecycle()
+    val clips = remember { SampleClipPlayer(context.applicationContext) }
+    DisposableEffect(clips) { onDispose { clips.release() } }
+
+    val pager = rememberPagerState { items.size }
+    var paused by remember { mutableStateOf(false) }
+    var unplayable by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+
+    // Out of sight (home, another app, the screen off), the clip waits.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val onScreen by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    val hidden = !onScreen.isAtLeast(Lifecycle.State.STARTED)
+
+    LaunchedEffect(Unit) { if (KoSamples.items.value.isEmpty()) KoSamples.loadMore() }
+
+    // A clip that fails to load says so rather than sitting silent.
+    DisposableEffect(clips) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                unplayable = true
+            }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // Another player took the sound (a call, the app's own music): show it as paused.
+                if (!isPlaying && clips.player.playbackState == Player.STATE_READY && !clips.player.playWhenReady) paused = true
+            }
+        }
+        clips.player.addListener(listener)
+        onDispose { clips.player.removeListener(listener) }
+    }
+
+    // The page settled on is the clip heard; three from the end, the next page is asked for.
+    LaunchedEffect(clips) {
+        snapshotFlow { pager.settledPage to KoSamples.items.value.size }.collect { (page, count) ->
+            if (count - page <= 3) launch { KoSamples.loadMore() }
+            val sample = KoSamples.items.value.getOrNull(page) ?: return@collect
+            paused = false
+            unplayable = false
+            val ready = KoSamples.withStart(context.applicationContext, sample)
+            if (pager.settledPage != page) return@collect
+            unplayable = !clips.play(ready)
+            // The next one's best part is found while this one plays.
+            KoSamples.items.value.getOrNull(page + 1)?.let { launch { KoSamples.withStart(context.applicationContext, it) } }
+        }
+    }
+    LaunchedEffect(paused, hidden) {
+        if (paused || hidden) clips.player.pause() else if (clips.key != null) clips.player.play()
+    }
+    LaunchedEffect(clips) {
+        while (true) {
+            val sample = KoSamples.items.value.getOrNull(pager.settledPage)
+            progress = if (sample == null) 0f
+            else (clips.player.currentPosition.toFloat() / clips.clipLength(sample).coerceAtLeast(1)).coerceIn(0f, 1f)
+            delay(100)
+        }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+    ) {
+        if (items.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (failed && !loading) {
+                    MessageState(
+                        stringResource(R.string.ko_samples_failed),
+                        actionLabel = stringResource(R.string.ko_charts_retry),
+                        onAction = { scope.launch { KoSamples.loadMore() } },
+                    )
+                } else {
+                    CircularProgressIndicator(color = Color.White)
+                }
+            }
+        } else {
+            VerticalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+                val sample = items[page]
+                SamplePage(
+                    sample = sample,
+                    current = page == pager.settledPage,
+                    paused = paused,
+                    unplayable = unplayable && page == pager.settledPage,
+                    progress = if (page == pager.settledPage) progress else 0f,
+                    onTogglePause = { paused = !paused },
+                    onPlaySong = {
+                        clips.player.pause()
+                        onClose()
+                        KoSamples.onItemClick?.invoke(
+                            ShelfItem(sample.title, sample.artist, sample.thumbnailUrl, sample.videoId, null, isVideo = true),
+                        )
+                    },
+                    onAlbum = sample.albumBrowseId?.let { album ->
+                        {
+                            onClose()
+                            KoSamples.onItemClick?.invoke(ShelfItem(sample.title, sample.artist, sample.thumbnailUrl, null, album))
+                        }
+                    },
+                )
+            }
+        }
+
+        // The bar over it all: close, and the screen's name.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        ) {
+            IconButton(onClick = onClose) {
+                Icon(SfIcons.Close, contentDescription = stringResource(R.string.ko_samples_close), tint = Color.White)
+            }
+            Text(
+                stringResource(R.string.ko_samples),
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SamplePage(
+    sample: Sample,
+    current: Boolean,
+    paused: Boolean,
+    unplayable: Boolean,
+    progress: Float,
+    onTogglePause: () -> Unit,
+    onPlaySong: () -> Unit,
+    onAlbum: (() -> Unit)?,
+) {
+    val scope = rememberCoroutineScope()
+    val overrides by LikeState.overrides.collectAsStateWithLifecycle()
+    val liked = overrides[sample.videoId] == LikeStatus.LIKE
+    var likeFailed by remember(sample.videoId) { mutableStateOf<Int?>(null) }
+    val signedIn = Innertube.cookie != null
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTogglePause),
+    ) {
+        // The cover twice: blurred across the screen, and whole in the middle.
+        AsyncImage(
+            model = sample.thumbnailUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .blur(40.dp),
+        )
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+        AsyncImage(
+            model = sample.thumbnailUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.Center)
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(12.dp)),
+        )
+        AnimatedVisibility(
+            visible = current && paused,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Box(
+                Modifier
+                    .size(72.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(SfIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
+            }
+        }
+
+        // Title, credits and actions, over a shade so they read on any cover.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(start = 20.dp, end = 12.dp, top = 48.dp, bottom = 16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        sample.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (sample.artist.isNotBlank()) {
+                        Text(
+                            sample.artist,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White.copy(alpha = 0.8f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    val note = when {
+                        unplayable -> stringResource(R.string.ko_samples_unplayable)
+                        likeFailed != null -> stringResource(likeFailed!!)
+                        else -> null
+                    }
+                    note?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SampleAction(
+                        icon = if (liked) SfIcons.HeartFill else SfIcons.Heart,
+                        label = stringResource(R.string.ko_samples_like),
+                    ) {
+                        if (!signedIn) {
+                            likeFailed = R.string.ko_samples_sign_in
+                            return@SampleAction
+                        }
+                        scope.launch {
+                            likeFailed = if (KoSamples.setLike(sample.videoId, !liked)) null else R.string.ko_samples_like_failed
+                        }
+                    }
+                    SampleAction(icon = SfIcons.PlayCircle, label = stringResource(R.string.ko_samples_full_song), onClick = onPlaySong)
+                    onAlbum?.let { SampleAction(icon = SfIcons.Album, label = stringResource(R.string.ko_samples_album), onClick = it) }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            LinearProgressIndicator(
+                progress = { progress },
+                color = Color.White,
+                trackColor = Color.White.copy(alpha = 0.25f),
+                drawStopIndicator = {},
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SampleAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.16f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(24.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+    }
+}

@@ -29,6 +29,21 @@ class ChartsProbe {
         out.append("locale: ${Innertube.currentLocaleTag}\n\n")
         runBlocking(Dispatchers.IO) {
             // Samples as the app reads them: two pages, the second by its continuation.
+            if ("samples-visitor" in all) {
+                // As a phone with a visitor id: with it sent, without it, and the app's own path.
+                out.append("visitor minted: ${Innertube.ensureVisitorData() != null}\n")
+                for (visitor in listOf(true, false)) {
+                    val r = runCatching { Innertube.browseMobile("FEmusic_immersive", sendVisitor = visitor) }
+                    out.append("raw visitor=$visitor: ").append(
+                        r.fold(
+                            { "${com.music.bitchord.data.innertube.InnertubeParser.parseSamples(it).samples.size} samples" },
+                            { "error ${it.javaClass.simpleName} ${Regex("invalid: (\\d{3}[^.]*)").find(it.message.orEmpty())?.groupValues?.get(1)}" },
+                        ),
+                    ).append('\n')
+                }
+                val app = com.music.bitchord.data.YtMusicRepository.samples()
+                out.append("app path: ${app.fold({ "${it.samples.size} samples" }, { "error ${it.javaClass.simpleName}" })}\n\n")
+            }
             if ("samples" in all) {
                 var token: String? = null
                 repeat(3) { page ->
@@ -45,7 +60,7 @@ class ChartsProbe {
                     token = parsed.continuation
                 }
             }
-            for (entry in all.filterNot { it.startsWith("@") || it == "samples" }) {
+            for (entry in all.filterNot { it.startsWith("@") || it.startsWith("samples") }) {
                 val result = runCatching {
                     when {
                         entry.startsWith("browse:") -> Innertube.browse(entry.removePrefix("browse:"))

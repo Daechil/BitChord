@@ -98,6 +98,8 @@ object KoSamples {
     val items = MutableStateFlow<List<Sample>>(emptyList())
     val loading = MutableStateFlow(false)
     val failed = MutableStateFlow(false)
+    /** Why the last fetch failed, shown small under the message (no keys or personal data in it). */
+    val error = MutableStateFlow<String?>(null)
     private var next: String? = null
     private var started = false
 
@@ -106,6 +108,14 @@ object KoSamples {
 
     /** Clips with no end of their own play this long. */
     const val DEFAULT_CLIP_MS = 30_000L
+
+    /** The status and YouTube's own reason, never the request (its URL can carry a key). */
+    private fun describe(e: Throwable): String {
+        val text = e.message.orEmpty()
+        val status = Regex("invalid: (\\d{3}[^.]*)").find(text)?.groupValues?.get(1)?.trim()
+        val reason = Regex("\"message\"\\s*:\\s*\"([^\"]{1,120})").find(text)?.groupValues?.get(1)
+        return listOfNotNull(status ?: e.javaClass.simpleName, reason).joinToString(" · ")
+    }
 
     /** Which shown sample the next radio top-up grows from. */
     private var seed = 0
@@ -119,6 +129,7 @@ object KoSamples {
         if (loading.value) return
         loading.value = true
         failed.value = false
+        error.value = null
         // Closing the screen cancels this midway; it must not stay "loading" for good.
         try {
             val before = items.value.size
@@ -129,8 +140,16 @@ object KoSamples {
                         next = page.continuation
                         started = true
                     },
-                    onFailure = { if (items.value.isEmpty()) failed.value = true },
+                    onFailure = { e ->
+                        if (items.value.isEmpty()) failed.value = true
+                        error.value = describe(e)
+                    },
                 )
+                // A page with nothing on it and nothing before it is a failure too.
+                if (items.value.isEmpty() && !failed.value) {
+                    failed.value = true
+                    if (error.value == null) error.value = "empty page"
+                }
             }
             if (items.value.size - before < 2 && items.value.isNotEmpty()) topUpFromRadio()
         } finally {
@@ -381,11 +400,22 @@ private fun SamplesScreen(onClose: () -> Unit) {
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (failed && !loading) {
-                    MessageState(
-                        stringResource(R.string.ko_samples_failed),
-                        actionLabel = stringResource(R.string.ko_charts_retry),
-                        onAction = { scope.launch { KoSamples.loadMore() } },
-                    )
+                    val reason by KoSamples.error.collectAsStateWithLifecycle()
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        MessageState(
+                            stringResource(R.string.ko_samples_failed),
+                            actionLabel = stringResource(R.string.ko_charts_retry),
+                            onAction = { scope.launch { KoSamples.loadMore() } },
+                        )
+                        reason?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.5f),
+                                modifier = Modifier.padding(horizontal = 32.dp),
+                            )
+                        }
+                    }
                 } else {
                     CircularProgressIndicator(color = Color.White)
                 }

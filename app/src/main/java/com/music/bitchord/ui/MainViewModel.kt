@@ -1769,7 +1769,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             when (feed) {
                 Feed.HOME -> refreshHome(identity)
-                Feed.EXPLORE -> fetchExplore()
+                // KO: the charts on Explore come along, side by side with its moods.
+                Feed.EXPLORE -> coroutineScope {
+                    launch { com.music.bitchord.ui.components.KoCharts.refresh() }
+                    fetchExplore()
+                }
                 Feed.LIBRARY -> fetchLibrary(identity)
                 Feed.MIXES -> fetchMixes(identity)
             }

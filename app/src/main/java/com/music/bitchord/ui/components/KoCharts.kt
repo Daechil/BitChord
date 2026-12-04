@@ -20,6 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -68,15 +72,26 @@ object KoCharts {
 
     suspend fun load(code: String, force: Boolean = false) {
         if (!force && loaded == code && state.value is State.Ready) return
-        state.value = State.Loading
-        YtMusicRepository.charts(code).fold(
+        // Fetching again the country already shown keeps its charts up meanwhile, and
+        // through a failure: stale charts beat a blank and a retry button.
+        val keep = loaded == code && state.value is State.Ready
+        if (!keep) state.value = State.Loading
+        val result = YtMusicRepository.charts(code)
+        // Another country picked while this was on its way: that one's load owns the screen.
+        if (country.value != null && country.value != code) return
+        result.fold(
             onSuccess = { page ->
                 if (page.countries.isNotEmpty()) countries.value = page.countries
                 state.value = State.Ready(page.shelves)
                 loaded = code
             },
-            onFailure = { state.value = State.Failed(it.message.orEmpty()) },
+            onFailure = { if (!keep) state.value = State.Failed(it.message.orEmpty()) },
         )
+    }
+
+    /** Explore's pull to refresh: the charts shown, fetched again in place. */
+    suspend fun refresh() {
+        country.value?.let { load(it, force = true) }
     }
 
     /** The country's name: as YouTube's menu wrote it, else as this phone names it. */
@@ -84,6 +99,15 @@ object KoCharts {
         if (code == WORLD) return world
         countries.value.firstOrNull { it.code == code }?.name?.let { return it }
         return Locale("", code).getDisplayCountry(locale).ifBlank { code }
+    }
+
+    /** Whether [code] answers a search for [query]: its name as shown, in English, or the code. */
+    fun matches(code: String, query: String, world: String, locale: Locale): Boolean {
+        val q = query.trim()
+        if (q.isEmpty()) return true
+        return name(code, world, locale).contains(q, ignoreCase = true) ||
+            (code != WORLD && Locale("", code).getDisplayCountry(Locale.ENGLISH).contains(q, ignoreCase = true)) ||
+            code.equals(q, ignoreCase = true)
     }
 }
 
@@ -176,10 +200,41 @@ internal fun ChartsCountryHost() {
         val collator = java.text.Collator.getInstance(locale)
         first + names.filterNot { it in first }.sortedWith(compareBy(collator) { KoCharts.name(it, world, locale) })
     }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(codes, query, world, locale) { codes.filter { KoCharts.matches(it, query, world, locale) } }
+    val hint = stringResource(R.string.ko_charts_search)
+    val none = stringResource(R.string.ko_charts_no_match)
     KoWindow(title = stringResource(R.string.ko_charts_pick_country), onBack = { KoCharts.pickerOpen.value = false }) {
-        windowCard(rows = codes, key = { it }) { code ->
-            WindowChoice(label = KoCharts.name(code, world, locale), checked = code == current) {
-                KoCharts.choose(context, code)
+        // Some sixty countries: a name typed finds one faster than scrolling.
+        windowCard(rows = listOf(Unit), key = { "search" }) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                if (query.isEmpty()) {
+                    Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        if (shown.isEmpty()) {
+            windowCard(rows = listOf(Unit), key = { "none" }) {
+                Text(
+                    none,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                )
+            }
+        } else {
+            windowCard(rows = shown, key = { it }) { code ->
+                WindowChoice(label = KoCharts.name(code, world, locale), checked = code == current) {
+                    KoCharts.choose(context, code)
+                }
             }
         }
     }

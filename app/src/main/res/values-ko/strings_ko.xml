@@ -778,4 +778,6 @@
     <string name="ko_samples_no_playlists">아직 만든 재생목록이 없어요</string>
     <string name="ko_samples_sign_in_save">저장은 로그인하면 쓸 수 있어요</string>
     <string name="ko_samples_hint">위로 넘기면 다음 샘플 · 두 번 누르면 좋아요</string>
+    <string name="ko_charts_search">나라 찾기</string>
+    <string name="ko_charts_no_match">맞는 나라가 없어요</string>
 </resources>

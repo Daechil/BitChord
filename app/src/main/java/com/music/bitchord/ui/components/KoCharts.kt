@@ -101,14 +101,37 @@ object KoCharts {
         return Locale("", code).getDisplayCountry(locale).ifBlank { code }
     }
 
-    /** Whether [code] answers a search for [query]: its name as shown, in English, or the code. */
+    /**
+     * Whether [code] answers a search for [query]: its name as shown (spaces aside, or by
+     * its initial consonants: ㅁㄱ finds 미국), in English, the code, or a name people say
+     * for it that isn't its official one (한국 for 대한민국).
+     */
     fun matches(code: String, query: String, world: String, locale: Locale): Boolean {
-        val q = query.trim()
+        val q = query.filterNot { it.isWhitespace() }
         if (q.isEmpty()) return true
-        return name(code, world, locale).contains(q, ignoreCase = true) ||
-            (code != WORLD && Locale("", code).getDisplayCountry(Locale.ENGLISH).contains(q, ignoreCase = true)) ||
-            code.equals(q, ignoreCase = true)
+        val shown = name(code, world, locale).filterNot { it.isWhitespace() }
+        return shown.contains(q, ignoreCase = true) ||
+            (q.all { it in CHOSEONG } && initials(shown).contains(q)) ||
+            (code != WORLD && Locale("", code).getDisplayCountry(Locale.ENGLISH).filterNot { it.isWhitespace() }.contains(q, ignoreCase = true)) ||
+            code.equals(q, ignoreCase = true) ||
+            ALIASES[code].orEmpty().any { it.startsWith(q, ignoreCase = true) }
     }
+
+    /** Hangul's initial consonants, in the order syllables are numbered. */
+    private const val CHOSEONG = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+
+    /** [text] with each Hangul syllable as its initial consonant; anything else stays. */
+    private fun initials(text: String): String = buildString {
+        text.forEach { c -> append(if (c in '가'..'힣') CHOSEONG[(c - '가') / 588] else c) }
+    }
+
+    /** Everyday names that the official ones don't contain. */
+    private val ALIASES = mapOf(
+        "KR" to listOf("한국", "남한", "Korea"),
+        "US" to listOf("USA", "America"),
+        "GB" to listOf("UK", "England"),
+        "AE" to listOf("UAE"),
+    )
 }
 
 /** Explore's rows for the charts: a heading with the country, then the chart shelves. */

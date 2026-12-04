@@ -1070,6 +1070,12 @@ object YtMusicRepository {
         InnertubeParser.parsePodcastShelves(Innertube.browse("FEmusic_podcasts"))
     }
 
+    /**
+     * KO: a collaborative playlist vote, by its button's token — off the main thread and,
+     * like every signed-in change, retried once on a fresh session if the cookie had rotated.
+     */
+    suspend fun collabVote(token: String): Result<Boolean> = call("collab:vote") { Innertube.sendVote(token) }
+
     /** KO: the podcasts this account follows (signed in only). */
     suspend fun libraryPodcasts(): Result<List<ShelfItem>> = call("libraryPodcasts") {
         libraryItemsPaged("FEmusic_library_non_music_audio_list")

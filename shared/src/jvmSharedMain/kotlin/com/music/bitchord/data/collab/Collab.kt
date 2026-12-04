@@ -211,5 +211,5 @@ fun <T> List<T>.byVotes(scoreOf: (T) -> Int?): List<T> = withIndex()
 
 /** The app's one store of collaborative rows, voting as the signed-in account. */
 object CollabStore {
-    val votes = CollabVotes { token -> com.music.bitchord.data.innertube.Innertube.sendVote(token) }
+    val votes = CollabVotes { token -> com.music.bitchord.data.YtMusicRepository.collabVote(token).getOrDefault(false) }
 }

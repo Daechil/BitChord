@@ -297,7 +297,11 @@ fun SourcesScreen(
                                     // afresh; turning it off drops its session.
                                     if (config.kind.isLossless) {
                                         LosslessSource.toggled(enabled, LosslessSource.providerFor(config.kind))
-                                            ?.let { verifying = it to config.id }
+                                            ?.let {
+                                                // KO: with auto verify on, its own dialog takes the check.
+                                                if (LosslessAutoVerify.enabled.value) LosslessAutoVerify.request(it)
+                                                else verifying = it to config.id
+                                            }
                                     }
                                 }
                             })

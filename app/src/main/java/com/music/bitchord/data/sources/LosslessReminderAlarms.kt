@@ -30,7 +30,6 @@ object LosslessReminderAlarms {
     private const val CHANNEL_ID = "lossless_sessions"
     internal const val EXTRA_PROVIDER = "lossless_provider"
     internal const val EXTRA_MINUTES = "lossless_minutes"
-    internal const val EXTRA_VERIFY = "lossless_verify"
 
     /** Call once at startup, after the sources are loaded. */
     fun install(context: Context, scope: CoroutineScope) {
@@ -80,31 +79,6 @@ object LosslessReminderAlarms {
         runCatching { NotificationManagerCompat.from(context).notify(provider.id.hashCode(), notification) }
     }
 
-    /** KO: the session ended with auto verify on and the app in the background; tapping opens the check. */
-    internal fun notifyEnded(context: Context, provider: LosslessProvider) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, context.getString(R.string.lossless_channel), NotificationManager.IMPORTANCE_DEFAULT),
-        )
-        val open = PendingIntent.getActivity(
-            context,
-            requestCode(provider, 0),
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(EXTRA_PROVIDER, provider.id)
-                .putExtra(EXTRA_VERIFY, true),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_logo)
-            .setContentTitle(context.getString(R.string.lossless_verify_ended_title, provider.label))
-            .setContentText(context.getString(R.string.lossless_verify_ended_body))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        runCatching { NotificationManagerCompat.from(context).notify(provider.id.hashCode(), notification) }
-    }
-
     internal fun dismiss(context: Context, provider: LosslessProvider) {
         NotificationManagerCompat.from(context).cancel(provider.id.hashCode())
     }
@@ -136,12 +110,6 @@ object LosslessRenewLink {
         intent.removeExtra(LosslessReminderAlarms.EXTRA_PROVIDER)
         val app = activity.applicationContext
         LosslessReminderAlarms.dismiss(app, provider)
-        // KO: the "verification ended" notification: straight to the check.
-        if (intent.getBooleanExtra(LosslessReminderAlarms.EXTRA_VERIFY, false)) {
-            intent.removeExtra(LosslessReminderAlarms.EXTRA_VERIFY)
-            LosslessAutoVerify.request(provider)
-            return
-        }
         MainScope().launch {
             val message = when (val outcome = LosslessReminders.renew(provider)) {
                 is LosslessReminders.Outcome.Renewed -> app.getString(

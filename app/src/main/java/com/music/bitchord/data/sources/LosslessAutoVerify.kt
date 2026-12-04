@@ -1,23 +1,25 @@
 package com.music.bitchord.data.sources
 
-import android.content.Context
-import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.music.bitchord.data.sources.lossless.LosslessProvider
 import com.music.bitchord.data.sources.lossless.LosslessStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
- * KO: the listener's choice to have an ended Tidal or Qobuz session verified again
- * without going to Sources: the check opens by itself (the captcha still needs a
- * person), and a pass turns the source back on.
- *
- * [pending] is what [com.music.bitchord.auth.LosslessAutoVerifyHost] shows, one
- * provider at a time. With the app in the background a notification stands in,
- * since Android won't let an app bring itself forward.
+ * KO: the listener's choice to keep Tidal and Qobuz verified without going to
+ * Sources. With it on, an ended session leaves the source's switch on, and while
+ * the app is open any source switched on but not verified gets its check opened
+ * ([com.music.bitchord.auth.LosslessAutoVerifyHost]); the captcha still needs a
+ * person. Nothing happens with the app in the background.
  */
 object LosslessAutoVerify {
     private const val KEY = "ko_auto_verify"
@@ -28,15 +30,38 @@ object LosslessAutoVerify {
     private val _pending = MutableStateFlow<List<LosslessProvider>>(emptyList())
     val pending: StateFlow<List<LosslessProvider>> = _pending.asStateFlow()
 
+    private val foreground = MutableStateFlow(false)
+
     /** After [LosslessStore] is wired. */
     fun load() {
         _enabled.value = LosslessStore.read(KEY) == "1"
     }
 
+    /** On the main thread, after [SourceRegistry.init]. */
+    fun install(scope: CoroutineScope) {
+        runCatching {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) { foreground.value = true }
+                override fun onStop(owner: LifecycleOwner) { foreground.value = false }
+            })
+        }
+        LosslessProvider.all.forEach { provider ->
+            scope.launch {
+                combine(_enabled, foreground, provider.session.verified, SourceRegistry.configs) { on, open, verified, configs ->
+                    on && open && !verified && configs.any { it.kind == LosslessSource.kindOf(provider) && it.enabled }
+                }.distinctUntilChanged().collect { due -> if (due) request(provider) }
+            }
+        }
+    }
+
     fun setEnabled(on: Boolean) {
         _enabled.value = on
         LosslessStore.write(KEY, if (on) "1" else null)
-        if (!on) _pending.value = emptyList()
+        if (!on) {
+            _pending.value = emptyList()
+            // Back to the usual rule: a source without a session is switched off.
+            LosslessProvider.all.filterNot { it.session.verified.value }.forEach(LosslessSource::switchOffInRegistry)
+        }
     }
 
     /** Queues [provider]'s check, once. */
@@ -44,27 +69,8 @@ object LosslessAutoVerify {
         _pending.update { if (provider in it) it else it + provider }
     }
 
-    /**
-     * [provider]'s session ended (its switch already went off). False when auto
-     * verify is off, so the caller gives its usual notice.
-     */
-    fun onExpired(context: Context, provider: LosslessProvider): Boolean {
-        if (!_enabled.value) return false
-        request(provider)
-        if (!inForeground()) LosslessReminderAlarms.notifyEnded(context.applicationContext, provider)
-        return true
-    }
-
-    /** The check closed: on a pass, [provider]'s rows go back on. */
+    /** The check closed, passed or not; a source still unverified is asked again next time the app opens. */
     fun finished(provider: LosslessProvider) {
         _pending.update { it - provider }
-        if (!provider.session.verified.value) return
-        val kind = LosslessSource.kindOf(provider)
-        SourceRegistry.configs.value.filter { it.kind == kind && !it.enabled }
-            .forEach { SourceRegistry.setEnabled(it.id, true) }
     }
-
-    private fun inForeground(): Boolean = runCatching {
-        ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-    }.getOrDefault(false)
 }

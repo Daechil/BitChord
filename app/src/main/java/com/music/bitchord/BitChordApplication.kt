@@ -139,13 +139,13 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             SourceRegistry.init(this)
             com.music.bitchord.data.sources.LosslessAutoVerify.load()
             com.music.bitchord.data.sources.LosslessSource.watchExpiry(CoroutineScope(Dispatchers.Main)) { provider ->
-                if (com.music.bitchord.data.sources.LosslessAutoVerify.onExpired(this, provider)) return@watchExpiry
                 android.widget.Toast.makeText(
                     this,
                     getString(R.string.lossless_verify_expired_notice, provider.label),
                     android.widget.Toast.LENGTH_LONG,
                 ).show()
             }
+            com.music.bitchord.data.sources.LosslessAutoVerify.install(CoroutineScope(Dispatchers.Main))
             // Renews a session before it ends even with the app closed; a failure is a notification.
             com.music.bitchord.data.sources.LosslessReminderAlarms.install(this, CoroutineScope(Dispatchers.Main))
             AndroidStreamHooks.initInnerTubeX(this)

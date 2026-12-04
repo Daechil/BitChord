@@ -103,7 +103,9 @@ class LosslessSource(
         ) { _, _, _, _ -> AppSettings.effectiveAudioQuality == AudioQuality.LOSSLESS }
 
         /** Switches every [provider] row off in [SourceRegistry]; true when one was on. */
-        private fun switchOffInRegistry(provider: LosslessProvider): Boolean {
+        internal fun switchOffInRegistry(provider: LosslessProvider): Boolean {
+            // KO: with auto verify on, the switch stays on and the check comes to the listener.
+            if (LosslessAutoVerify.enabled.value) return false
             val on = SourceRegistry.configs.value.filter { it.kind == kindOf(provider) && it.enabled }
             on.forEach { SourceRegistry.setEnabled(it.id, false) }
             return on.isNotEmpty()

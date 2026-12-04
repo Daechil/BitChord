@@ -29,6 +29,20 @@ class ChartsProbe {
         out.append("locale: ${Innertube.currentLocaleTag}\n\n")
         runBlocking(Dispatchers.IO) {
             // Samples as the app reads them: two pages, the second by its continuation.
+            if ("samples-locales" in all) {
+                // Which of language and region Samples turns away: the same ask under each.
+                for (tag in listOf("en-US", "ko-KR", "en-KR", "ko-US", "ja-JP", "en-GB")) {
+                    Innertube.appLanguage = { tag }
+                    val r = runCatching { Innertube.browseMobile("FEmusic_immersive", sendVisitor = false) }
+                    out.append("$tag (hl=${Innertube.currentLanguage} gl=${Innertube.currentRegion}): ").append(
+                        r.fold(
+                            { "${com.music.bitchord.data.innertube.InnertubeParser.parseSamples(it).samples.size} samples" },
+                            { "error ${Regex("invalid: (\\d{3}[^.]*)").find(it.message.orEmpty())?.groupValues?.get(1)}" },
+                        ),
+                    ).append('\n')
+                }
+                out.append('\n')
+            }
             if ("samples-visitor" in all) {
                 // As a phone with a visitor id: with it sent, without it, and the app's own path.
                 out.append("visitor minted: ${Innertube.ensureVisitorData() != null}\n")

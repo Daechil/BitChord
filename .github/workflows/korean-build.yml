@@ -32,7 +32,15 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
+
+      - name: Set up Gradle
+        # KO: keeps dependencies and the build cache between runs, so the parts a
+        # build doesn't change (the watch app, shared, sharedUi) come back from the
+        # last run instead of being built again (--build-cache below). beta is not
+        # the default branch, where the cache would otherwise be read-only.
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - name: Signing setup
         env:
@@ -88,6 +96,7 @@ jobs:
             -Pbitchord.koBuild=${{ github.run_number }} \
             -Pbitchord.koChannel=${{ steps.version.outputs.channel }} \
             -Pbitchord.updateRepo=${{ github.repository }} \
+            --build-cache \
             --stacktrace
 
       - name: Collect APK

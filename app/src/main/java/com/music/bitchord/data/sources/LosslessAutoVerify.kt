@@ -3,6 +3,7 @@ package com.music.bitchord.data.sources
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.sources.lossless.LosslessProvider
 import com.music.bitchord.data.sources.lossless.LosslessStore
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
  */
 object LosslessAutoVerify {
     private const val KEY = "ko_auto_verify"
+    private const val TAG = "BitChord"
 
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
@@ -32,18 +34,30 @@ object LosslessAutoVerify {
 
     private val foreground = MutableStateFlow(false)
 
+    /** Follows whether the app is on screen. */
+    private val foregroundObserver = object : DefaultLifecycleObserver {
+        override fun onStart(owner: LifecycleOwner) { foreground.value = true }
+        override fun onStop(owner: LifecycleOwner) { foreground.value = false }
+    }
+
     /** After [LosslessStore] is wired. */
     fun load() {
         _enabled.value = LosslessStore.read(KEY) == "1"
     }
 
-    /** On the main thread, after [SourceRegistry.init]. */
-    fun install(scope: CoroutineScope) {
-        runCatching {
-            ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-                override fun onStart(owner: LifecycleOwner) { foreground.value = true }
-                override fun onStop(owner: LifecycleOwner) { foreground.value = false }
-            })
+    /**
+     * After [SourceRegistry.init], with [scope] on the main thread. This is called
+     * from the startup thread, so the observer is added from [scope]: the process
+     * lifecycle throws for one added on any other thread, and auto verify would
+     * then never see the app open.
+     */
+    fun install(
+        scope: CoroutineScope,
+        observe: (DefaultLifecycleObserver) -> Unit = { ProcessLifecycleOwner.get().lifecycle.addObserver(it) },
+    ) {
+        scope.launch {
+            runCatching { observe(foregroundObserver) }
+                .onFailure { TrackLog.w(TAG, "Auto verify can't follow the app's foreground", it) }
         }
         LosslessProvider.all.forEach { provider ->
             scope.launch {

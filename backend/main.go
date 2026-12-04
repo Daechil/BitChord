@@ -637,6 +637,11 @@ type invitePageData struct {
 	IsActive          bool
 	T                 inviteTexts
 	Download          string
+	// KO: a named app (JAM_APP_PACKAGE) gets a page that waits for a tap: a join
+	// button and a separate download button, nothing opened on load.
+	Branded bool
+	// The join intent fell back here: the app isn't installed.
+	NoApp bool
 }
 
 func (d invitePageData) BadgeText() string { return fmt.Sprintf(d.T.Badge, d.MemberCount) }
@@ -758,6 +763,17 @@ var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
         .btn:active {
             transform: scale(0.98);
         }
+        .btn-secondary {
+            margin-top: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: none;
+        }
+        .notice {
+            margin-bottom: 16px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #ffb4a9;
+        }
         .footer-note {
             margin-top: 24px;
             font-size: 13px;
@@ -789,7 +805,12 @@ var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
                     <div class="now-playing">🎵 {{.CurrentSongTitle}} - {{.CurrentSongArtist}}</div>
                 {{end}}
             </div>
+            {{if .NoApp}}<p class="notice">{{.T.NoAppNotice}}</p>{{end}}
             <a id="joinBtn" href="{{.IntentURI}}" class="btn">{{.T.JoinButton}}</a>
+            {{if .Branded}}
+            <a id="downloadBtn" href="{{.Download}}" class="btn btn-secondary" target="_blank" rel="noopener">{{.T.DownloadButton}}</a>
+            <p class="footer-note">{{.T.TapHint}}</p>
+            {{else}}
             <p class="footer-note">
                 {{.T.NotOpened}}<br>
                 {{.T.NoApp}} <a href="{{.Download}}" target="_blank" rel="noopener">{{.T.DownloadLink}}</a>.
@@ -806,6 +827,7 @@ var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
                 }
                 setTimeout(launch, 100);
             </script>
+            {{end}}
         {{else}}
             <div class="badge">
                 <span class="badge-dot offline"></span>
@@ -890,6 +912,8 @@ func handleInviteLanding(w http.ResponseWriter, r *http.Request) {
 	_ = inviteTemplate.Execute(w, invitePageData{
 			T:        currentInviteTexts(),
 			Download: config.InviteDownloadURL,
+		Branded:  config.InviteAppPackage != "",
+		NoApp:    r.URL.Query().Get("noapp") == "1",
 		Code:              code,
 		DeepLink:          deepLink,
 		IntentURI:         template.URL(intentURI),

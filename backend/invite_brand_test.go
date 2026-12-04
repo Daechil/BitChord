@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -41,7 +42,8 @@ func TestInviteLandingBranded(t *testing.T) {
 		`lang="ko"`, "Griffin에서 참여하기", "방 코드",
 		"https://github.com/Daechil/Griffin/releases",
 		";package=com.music.bitchord.ko;",
-		"S.browser_fallback_url=https%3A%2F%2Fgithub.com%2FDaechil%2FGriffin%2Freleases",
+		"S.browser_fallback_url=" + url.QueryEscape(ts.URL+"/invite/"+p.Code+"?noapp=1"),
+		`id="downloadBtn"`, "Griffin 받기",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("invite page lacks %q", want)
@@ -49,6 +51,15 @@ func TestInviteLandingBranded(t *testing.T) {
 	}
 	if strings.Contains(page, "BitChord") || strings.Contains(page, "kushagrasinghx") {
 		t.Errorf("branded invite page still names upstream")
+	}
+	// Nothing happens on load: no auto-launch script, no "not installed" notice.
+	if strings.Contains(page, "setTimeout(launch") || strings.Contains(page, "설치되어 있지 않은") {
+		t.Errorf("branded invite page acts on its own")
+	}
+	noApp, _ := http.Get(ts.URL + "/invite/" + p.Code + "?noapp=1")
+	back, _ := io.ReadAll(noApp.Body)
+	if !strings.Contains(string(back), "설치되어 있지 않은") || !strings.Contains(string(back), `id="downloadBtn"`) {
+		t.Errorf("fallback page lacks the notice or the download button")
 	}
 
 	missing, _ := http.Get(ts.URL + "/invite/ZZZZZZ")

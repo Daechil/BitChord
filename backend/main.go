@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -76,7 +77,7 @@ func main() {
 
 	handler := corsMiddleware(mux)
 
-	addr := fmt.Sprintf("0.0.0.0:%d", config.Port)
+	addr := net.JoinHostPort(config.Host, strconv.Itoa(config.Port))
 	log.Printf("BitChord Listen Together (Go) starting on %s...", addr)
 	server := &http.Server{
 		Addr:              addr,

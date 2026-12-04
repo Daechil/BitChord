@@ -2,6 +2,7 @@ package config
 
 import (
 	"log"
+	"net"
 	"net/url"
 	"os"
 	"strconv"
@@ -48,6 +49,14 @@ func getBool(key string, fallback bool) bool {
 		return fallback
 	}
 	return parsed
+}
+
+func getHost(key string, fallback string) string {
+	val := strings.TrimSpace(os.Getenv(key))
+	if net.ParseIP(val) == nil {
+		return fallback
+	}
+	return val
 }
 
 func getOrigin(key string) string {
@@ -97,6 +106,8 @@ var (
 	TrustProxy           = getBool("JAM_TRUST_PROXY", false)
 	PublicOrigin         = getOrigin("JAM_PUBLIC_ORIGIN")
 	Port                 = getInt("PORT", 8000)
+	// Interface to listen on; 127.0.0.1 when a local proxy (Caddy) fronts it.
+	Host                 = getHost("JAM_HOST", "0.0.0.0")
 )
 
 // Open-app heartbeats. The interval is handed back on every ping, so it can be

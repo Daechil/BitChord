@@ -77,8 +77,11 @@ jobs:
           echo "Building $VERSION"
 
       - name: Build
-        # KO: listen-together uses upstream's own server (the default in
-        # app/build.gradle.kts). Builds up to ko.104 pointed at jam.kobitchord.org.
+        env:
+          # KO: the owner's own listen-together server (backend/, on the GripS VPS in
+          # Vultr Seoul, behind Caddy). ko.105–115 used upstream's server; up to
+          # ko.104, jam.kobitchord.org.
+          LISTEN_TOGETHER_SERVER: https://64-176-234-52.sslip.io
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleProdRelease -Pbitchord.arm64Only=true \

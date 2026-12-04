@@ -1066,6 +1066,24 @@ object Innertube {
     }
 
     /**
+     * KO: casts or takes back a vote on a collaborative playlist's song — the token is
+     * the vote button's own. True unless YouTube answers that it didn't process it.
+     */
+    suspend fun sendVote(token: String): Boolean {
+        requireSession()
+        val response = postMusic("feedback") {
+            putJsonArray("feedbackTokens") { add(token) }
+        }
+        val processed = ((response["feedbackResponses"] as? JsonArray)?.firstOrNull() as? JsonObject)
+            ?.get("isProcessed") as? JsonPrimitive
+        return processed?.contentOrNull?.toBooleanStrictOrNull() != false
+    }
+
+    /** KO: a signed-in request to [endpoint], for the collaborative-playlist check only. */
+    suspend fun koCheckPost(endpoint: String, body: JsonObjectBuilder.() -> Unit): JsonObject =
+        postMusic(endpoint, bodyExtras = body)
+
+    /**
      * Creates a playlist and returns its id.
      *
      * [videoIds] seeds it in the same request, which is what "add to a new

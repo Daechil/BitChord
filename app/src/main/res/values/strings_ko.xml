@@ -761,4 +761,11 @@ Adding: %4$s
     <string name="ko_collab_probe_signed_out">Sign in first</string>
     <string name="ko_charts_search">Search countries</string>
     <string name="ko_charts_no_match">No country matches</string>
+    <string name="ko_collab_vote_up">Upvote</string>
+    <string name="ko_collab_vote_down">Downvote</string>
+    <string name="ko_collab_vote_failed">Couldn\'t vote</string>
+    <string name="ko_collab_added_by">Added by %1$s</string>
+    <string name="ko_collab_added_by_someone">Added by a collaborator</string>
+    <string name="ko_collab_bar">Collaborative · %1$d people</string>
+    <string name="ko_collab_sort_votes">By votes</string>
 </resources>

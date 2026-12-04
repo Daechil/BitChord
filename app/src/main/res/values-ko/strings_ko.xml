@@ -760,4 +760,11 @@
     <string name="ko_collab_probe_signed_out">먼저 로그인해 주세요</string>
     <string name="ko_charts_search">나라 찾기</string>
     <string name="ko_charts_no_match">맞는 나라가 없어요</string>
+    <string name="ko_collab_vote_up">추천</string>
+    <string name="ko_collab_vote_down">비추천</string>
+    <string name="ko_collab_vote_failed">투표하지 못했어요</string>
+    <string name="ko_collab_added_by">%1$s 님이 추가했어요</string>
+    <string name="ko_collab_added_by_someone">공동 작업자가 추가했어요</string>
+    <string name="ko_collab_bar">공동 작업 · %1$d명</string>
+    <string name="ko_collab_sort_votes">투표순</string>
 </resources>

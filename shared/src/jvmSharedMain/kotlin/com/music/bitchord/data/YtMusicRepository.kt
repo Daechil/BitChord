@@ -853,6 +853,8 @@ object YtMusicRepository {
         // parsePlaylistShelf. Anything else (album, library, history,
         // podcast) has no such shelf, and falls back to the layout-agnostic walk.
         InnertubeParser.parsePlaylistShelf(response, playlistContinuation = playlist)?.let { shelf ->
+            // KO: a collaborative playlist's rows also say who added them and carry votes.
+            runCatching { com.music.bitchord.data.collab.CollabStore.votes.absorb(com.music.bitchord.data.collab.CollabParser.rows(response)) }
             return SongPage(shelf.songs, shelf.continuation, shelf.suggested, shelf.suggestionsToken, library, header = header)
         }
         val podcast = InnertubeParser.podcastShow(response) ?: show

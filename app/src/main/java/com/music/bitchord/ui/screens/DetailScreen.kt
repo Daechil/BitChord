@@ -375,9 +375,12 @@ fun DetailScreen(
     // A folder keeps its own sort — the one its top bar menu sets — rather
     // than the per-page one a release takes.
     val folderSort = folder?.sort
-    val songs = remember(rawSongs, songSort, folderSort) {
+    val sortedSongs = remember(rawSongs, songSort, folderSort) {
         if (folderSort != null) rawSongs.sortedForLibrary(folderSort) else rawSongs.sortedForDetail(songSort)
     }
+    // KO: a collaborative playlist — who added each song, votes, and vote order.
+    val collab = com.music.bitchord.ui.components.rememberCollab(page.browseId, sortedSongs)
+    val songs = collab.songs
     // What a numbered row shows regardless of [songSort] — an album's track
     // numbers are the sleeve's own and must not relabel themselves to match
     // wherever a sort put the row. An album grouped off a device's files
@@ -773,6 +776,11 @@ fun DetailScreen(
                     // numbers those rows instead, and so does this.
                     val numbered = page.type == BrowseType.ALBUM
                     val isCurrentRow = playingRowMatcher(matches.map { it.value }, currentSong)
+                    if (collab.active) {
+                        item(key = "ko-collab-bar") {
+                            com.music.bitchord.ui.components.CollabBar(collab, textColor = palette.onBackgroundVariant)
+                        }
+                    }
                     if (matches.isEmpty() && state.data.isNotEmpty()) {
                         item(key = "no-matches") {
                             MessageState(stringResource(R.string.nothing_matches, query))
@@ -806,6 +814,7 @@ fun DetailScreen(
                             isPlaying = isCurrent && isPlaying,
                             activeTint = palette.accent,
                             searchPlayingStyle = true,
+                            trailing = collab.trailing(song),
                         )
                         if (position < matches.lastIndex) {
                             HorizontalDivider(

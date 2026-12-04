@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
 
 object CollabProbe {
     /** Key names that may be about sharing a playlist with others. */
@@ -51,6 +52,7 @@ object CollabProbe {
         val keyCounts = HashMap<String, Int>()
         val pages = ArrayList<String>()
         var detailPage: JsonObject? = null
+        var detailId: String? = null
         playlists.forEachIndexed { n, (id, title) ->
             progress(n + 1, playlists.size)
             val page = runCatching { Innertube.browse(id) }.getOrNull()
@@ -63,7 +65,10 @@ object CollabProbe {
             val labels = sortedSetOf<String>()
             val rowKeys = sortedSetOf<String>()
             walk(page, "", title, hints, enums, labels, rowKeys)
-            if (detailPage == null && "contributorsAvatars" in rowKeys) detailPage = page
+            if (detailPage == null && "contributorsAvatars" in rowKeys) {
+                detailPage = page
+                detailId = id
+            }
             hints.forEach { keyCounts[it.substringAfterLast('.')] = (keyCounts[it.substringAfterLast('.')] ?: 0) + 1 }
             val header = page.o("header")?.keys?.firstOrNull()
                 ?: page.o("contents").o("twoColumnBrowseResultsRenderer")?.let { "twoColumn" }
@@ -98,6 +103,36 @@ object CollabProbe {
             mutations.filter { m -> ((m as? JsonObject)?.get("payload") as? JsonObject)?.keys?.any { STRONG.containsMatchIn(it) || it.contains("laylist") } == true }
                 .take(4)
                 .forEach { dump("mutation", (it as JsonObject)["payload"]) }
+        }
+        detailPage?.let { page ->
+            // What Griffin itself reads off this page: counts only.
+            val rows = com.music.bitchord.data.collab.CollabParser.rows(page)
+            val votes = rows.mapNotNull { it.vote }
+            out.append("## parse check\n")
+            out.append("rows ${rows.size}, with contributor ${rows.count { it.contributor != null }}, named ${rows.count { it.contributor?.name != null }}, with picture ${rows.count { it.contributor?.avatarUrl != null }}, with channel ${rows.count { it.contributor?.channelId != null }}\n")
+            out.append("votes ${votes.size}, all four tokens ${votes.count { v -> listOf(v.tokens.up, v.tokens.upUndo, v.tokens.down, v.tokens.downUndo).all { it != null } }}, mine ${votes.groupingBy { it.mine }.eachCount()}, scores ${votes.map { it.score }.sorted()}\n")
+            out.append("people ${rows.mapNotNull { it.contributor?.channelId }.distinct().size}\n")
+            // Step 2: the collaboration settings window, read the way its button would
+            // open it — shape only. Asked of the playlist that is collaborative already.
+            val command = (findFirst(page, "musicPlaylistEditHeaderRenderer") as? JsonObject)?.get("collaborationSettingsCommand")
+            val params = (findFirst(command, "showEngagementPanelEndpoint") as? JsonObject)?.get("params")
+                ?.let { (it as? JsonPrimitive)?.contentOrNull }
+            out.append("## panel (params ${if (params != null) "found" else "missing"})\n")
+            if (params != null && detailId != null) {
+                val asks = listOf<Pair<String, suspend () -> JsonObject>>(
+                    "get_panel" to { Innertube.koCheckPost("get_panel") { put("params", params) } },
+                    "browse+params" to { Innertube.koCheckPost("browse") { put("browseId", detailId!!); put("params", params) } },
+                )
+                for ((name, ask) in asks) {
+                    val r = runCatching { ask() }
+                    out.append("$name: ").append(
+                        r.fold(
+                            { skeleton(it).take(4000) },
+                            { e -> "error ${Regex("\\b(\\d{3})\\b").find(e.message.orEmpty())?.value ?: e.javaClass.simpleName}" },
+                        ),
+                    ).append('\n')
+                }
+            }
         }
         out.append("hint keys: ").append(keyCounts.entries.sortedByDescending { it.value }.joinToString { "${it.key}×${it.value}" }).append('\n')
         pages.forEach { out.append(it).append('\n') }

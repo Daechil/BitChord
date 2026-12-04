@@ -282,7 +282,7 @@ object LyricsTranslation {
                     Result.SameLanguage(entry.sourceLanguage)
                 } else {
                     Result.Translated(
-                        lines = rebuild(lines, slots, entry.texts),
+                        lines = rebuild(lines, slots, keepOwnLines(slots, entry.texts, target)),
                         sourceLanguage = entry.sourceLanguage,
                         fromCache = fromCache,
                         engine = Engine.CLAUDE,
@@ -306,7 +306,7 @@ object LyricsTranslation {
                 Result.SameLanguage(cached.sourceLanguage)
             } else {
                 Result.Translated(
-                    lines = rebuild(lines, slots, cached.texts),
+                    lines = rebuild(lines, slots, keepOwnLines(slots, cached.texts, target)),
                     sourceLanguage = cached.sourceLanguage,
                     fromCache = true,
                     claudeFellBack = claudeTried,
@@ -375,7 +375,7 @@ object LyricsTranslation {
             Result.SameLanguage(source)
         } else {
             Result.Translated(
-                lines = rebuild(lines, slots, translated),
+                lines = rebuild(lines, slots, keepOwnLines(slots, translated, target)),
                 sourceLanguage = source,
                 fromCache = false,
                 claudeFellBack = claudeTried,
@@ -1651,6 +1651,17 @@ object LyricsTranslation {
             }
         })
     }
+
+    /**
+     * KO: [translated] with every line already in [target]'s language put back as it was
+     * written — the reader's own language needs no translation, and the line under it,
+     * then the same as the line, isn't drawn. See [LyricsScript.lineIsIn].
+     */
+    private fun keepOwnLines(slots: List<TextSlot>, translated: List<String>, target: String): List<String> =
+        if (translated.size != slots.size) translated
+        else slots.zip(translated).map { (slot, text) ->
+            if (!slot.sectionHeader && LyricsScript.lineIsIn(slot.text, target)) slot.text else text
+        }
 
     private fun rebuild(
         original: List<LyricLine>,

@@ -40,4 +40,41 @@ object LyricsScript {
             else -> false
         }
     }
+
+    /**
+     * Whether one line is, by its letters, already in the language it would be translated
+     * into — a Korean line in a song that is half Japanese, say. Such a line is shown as
+     * it is, with nothing under it: translating a reader's own language back into it only
+     * rewords it. Only where a script tells the language apart (Korean, Japanese, Chinese,
+     * Thai); a Latin line is never "already there".
+     */
+    fun lineIsIn(text: String, targetLanguageTag: String): Boolean {
+        val base = targetLanguageTag.trim().substringBefore('-').substringBefore('_').lowercase()
+        var letters = 0
+        var hangul = 0
+        var kana = 0
+        var han = 0
+        var thai = 0
+        for (c in text) {
+            if (!c.isLetter()) continue
+            letters++
+            when (Character.UnicodeScript.of(c.code)) {
+                Character.UnicodeScript.HANGUL -> hangul++
+                Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA -> kana++
+                Character.UnicodeScript.HAN -> han++
+                Character.UnicodeScript.THAI -> thai++
+                else -> Unit
+            }
+        }
+        if (letters == 0) return false
+        return when (base) {
+            // Mostly Hangul: "너는 나의 baby" is Korean; "I love you 사랑해" is not.
+            "ko" -> hangul * 2 >= letters
+            // Kana is what tells Japanese from Chinese; kanji count with it.
+            "ja" -> kana > 0 && (kana + han) * 2 >= letters
+            "zh" -> han * 2 >= letters && kana == 0 && hangul == 0
+            "th" -> thai * 2 >= letters
+            else -> false
+        }
+    }
 }

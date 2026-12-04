@@ -37,4 +37,24 @@ class LyricsScriptTest {
         assertFalse(LyricsScript.looksAlreadyIn(english, "en"))
         assertFalse(LyricsScript.looksAlreadyIn(listOf("안녕"), "ko"))
     }
+
+    @Test
+    fun `a Korean line in a mixed song stays as written`() {
+        // A song in Japanese, Korean and English, translated into Korean.
+        assertTrue(LyricsScript.lineIsIn("우린 둘이서 하나야", "ko"))
+        assertTrue(LyricsScript.lineIsIn("너는 나의 baby", "ko"))
+        assertFalse(LyricsScript.lineIsIn("I love you 사랑해", "ko"))
+        assertFalse(LyricsScript.lineIsIn("ふたりで ひとつ", "ko"))
+        assertFalse(LyricsScript.lineIsIn("You and me", "ko"))
+        assertFalse(LyricsScript.lineIsIn("…!", "ko"))
+    }
+
+    @Test
+    fun `a line's own language is told by its script`() {
+        assertTrue(LyricsScript.lineIsIn("二人で一つになる", "ja"))
+        assertFalse(LyricsScript.lineIsIn("我们在一起", "ja"))
+        assertTrue(LyricsScript.lineIsIn("我们在一起", "zh-CN"))
+        assertFalse(LyricsScript.lineIsIn("二人で一つになる", "zh-TW"))
+        assertFalse(LyricsScript.lineIsIn("You and me", "en"))
+    }
 }

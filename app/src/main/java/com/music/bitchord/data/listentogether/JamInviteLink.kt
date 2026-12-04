@@ -1,6 +1,7 @@
 package com.music.bitchord.data.listentogether
 
 import android.content.Intent
+import com.music.bitchord.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,8 @@ object JamInviteLink {
 
     private const val EXTRA_CONSUMED = "bitchord.jamInviteConsumed"
     private const val HOST = "bitchord.kushagrasingh.in"
+    /** Upstream's default party server, whose invites go through [ORIGIN]. */
+    const val UPSTREAM_SERVER = "https://bitchord-listen-together.onrender.com"
     private const val CUSTOM_SCHEME = "bitchord"
     private const val CUSTOM_HOST = "party"
 
@@ -52,7 +55,7 @@ object JamInviteLink {
      * 1. bitchord://party/<CODE>?server=<SERVER>
      * 2. https://bitchord.kushagrasingh.in/invite/<CODE>?server=<SERVER>
      */
-    fun parseInvite(value: String?): ParsedJamInvite? {
+    fun parseInvite(value: String?, ownServer: String? = BuildConfig.LISTEN_TOGETHER_SERVER): ParsedJamInvite? {
         val uri = runCatching { URI(value ?: return null) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase() ?: return null
         val host = uri.host?.lowercase() ?: return null
@@ -74,7 +77,27 @@ object JamInviteLink {
             return ParsedJamInvite(code = code, serverUrl = server)
         }
 
+        // 3. KO: this build's own party server: https://<server>/invite/<CODE>
+        val own = sanitizeServerUrl(ownServer)?.let { runCatching { URI(it) }.getOrNull() }
+        if (own != null && scheme == own.scheme?.lowercase() && host == own.host?.lowercase()) {
+            val match = INVITE_PATH.matchEntire(uri.path.orEmpty()) ?: return null
+            val code = match.groupValues[1].uppercase()
+            return ParsedJamInvite(code = code, serverUrl = server ?: sanitizeServerUrl(ownServer))
+        }
+
         return null
+    }
+
+    /**
+     * The link to share for a party on [partyServer] (null: not known yet). Upstream's
+     * site only when upstream's server is also this build's default (that site's link
+     * carries no server, so the app joins on its default); otherwise the party
+     * server's own /invite page, which names the server.
+     */
+    fun shareUrl(code: String, partyServer: String?, defaultServer: String): String {
+        val base = (partyServer ?: defaultServer).trim().trimEnd('/')
+        val upstreamDefault = defaultServer.trim().trimEnd('/').equals(UPSTREAM_SERVER, ignoreCase = true)
+        return if (upstreamDefault && base.equals(UPSTREAM_SERVER, ignoreCase = true)) url(code, null) else url(code, base)
     }
 
     fun url(code: String, customServer: String? = null): String {

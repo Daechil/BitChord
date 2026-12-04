@@ -71,6 +71,7 @@ func main() {
 
 	// Web invite endpoint
 	mux.HandleFunc("GET /invite/{code}", handleInviteLanding)
+	mux.HandleFunc("GET /.well-known/assetlinks.json", handleAssetLinks)
 
 	// WebSocket endpoint
 	mux.HandleFunc("GET /ws/parties/{code}", handleWebSocket)
@@ -634,14 +635,18 @@ type invitePageData struct {
 	CurrentSongArtist string
 	MemberCount       int
 	IsActive          bool
+	T                 inviteTexts
+	Download          string
 }
 
+func (d invitePageData) BadgeText() string { return fmt.Sprintf(d.T.Badge, d.MemberCount) }
+
 var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
-<html lang="en">
+<html lang="{{.T.Lang}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BitChord Listen Together - Party {{.Code}}</title>
+    <title>{{.T.Title}} - {{.Code}}</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -773,21 +778,21 @@ var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
         {{if .IsActive}}
             <div class="badge">
                 <span class="badge-dot"></span>
-                <span>Listen Together • {{.MemberCount}} in party</span>
+                <span>{{.BadgeText}}</span>
             </div>
-            <h1>Join the Music Party</h1>
-            <p class="subtitle">Opening BitChord to sync playback in real time.</p>
+            <h1>{{.T.Heading}}</h1>
+            <p class="subtitle">{{.T.Opening}}</p>
             <div class="code-box">
-                <div class="code-label">Party Code</div>
+                <div class="code-label">{{.T.CodeLabel}}</div>
                 <div class="code-val">{{.Code}}</div>
                 {{if .CurrentSongTitle}}
                     <div class="now-playing">🎵 {{.CurrentSongTitle}} - {{.CurrentSongArtist}}</div>
                 {{end}}
             </div>
-            <a id="joinBtn" href="{{.IntentURI}}" class="btn">Join Party in BitChord</a>
+            <a id="joinBtn" href="{{.IntentURI}}" class="btn">{{.T.JoinButton}}</a>
             <p class="footer-note">
-                Didn’t open automatically? Tap the button above.<br>
-                Don't have BitChord yet? <a href="https://github.com/kushagrasinghx/BitChord/releases" target="_blank" rel="noopener">Download it here</a>.
+                {{.T.NotOpened}}<br>
+                {{.T.NoApp}} <a href="{{.Download}}" target="_blank" rel="noopener">{{.T.DownloadLink}}</a>.
             </p>
             <script>
                 var intentUri = {{.IntentURI}};
@@ -804,16 +809,16 @@ var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
         {{else}}
             <div class="badge">
                 <span class="badge-dot offline"></span>
-                <span>Party Inactive</span>
+                <span>{{.T.InactiveBadge}}</span>
             </div>
-            <h1>Party Not Found</h1>
-            <p class="subtitle">This party code has expired or does not exist on this server.</p>
+            <h1>{{.T.NotFound}}</h1>
+            <p class="subtitle">{{.T.NotFoundBody}}</p>
             <div class="code-box">
-                <div class="code-label">Party Code</div>
+                <div class="code-label">{{.T.CodeLabel}}</div>
                 <div class="code-val" style="color: #a1a1aa;">{{.Code}}</div>
             </div>
             <p class="footer-note">
-                Please ask the host for a new invite link or check your server configuration.
+                {{.T.NotFoundHint}}
             </p>
         {{end}}
     </div>
@@ -848,6 +853,8 @@ func handleInviteLanding(w http.ResponseWriter, r *http.Request) {
 	if len(code) != codes.CodeLength {
 		w.WriteHeader(http.StatusBadRequest)
 		_ = inviteTemplate.Execute(w, invitePageData{
+			T:        currentInviteTexts(),
+			Download: config.InviteDownloadURL,
 			Code:     html.EscapeString(r.PathValue("code")),
 			IsActive: false,
 		})
@@ -858,6 +865,8 @@ func handleInviteLanding(w http.ResponseWriter, r *http.Request) {
 	if p == nil {
 		w.WriteHeader(http.StatusNotFound)
 		_ = inviteTemplate.Execute(w, invitePageData{
+			T:        currentInviteTexts(),
+			Download: config.InviteDownloadURL,
 			Code:     code,
 			IsActive: false,
 		})
@@ -865,7 +874,7 @@ func handleInviteLanding(w http.ResponseWriter, r *http.Request) {
 	}
 
 	deepLink := fmt.Sprintf("bitchord://party/%s?server=%s", url.PathEscape(code), url.QueryEscape(origin))
-	intentURI := fmt.Sprintf("intent://party/%s?server=%s#Intent;scheme=bitchord;end", url.PathEscape(code), url.QueryEscape(origin))
+	intentURI := inviteIntentURI(code, origin)
 
 	currentSongTitle := ""
 	currentSongArtist := ""
@@ -879,6 +888,8 @@ func handleInviteLanding(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	_ = inviteTemplate.Execute(w, invitePageData{
+			T:        currentInviteTexts(),
+			Download: config.InviteDownloadURL,
 		Code:              code,
 		DeepLink:          deepLink,
 		IntentURI:         template.URL(intentURI),

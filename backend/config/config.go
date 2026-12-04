@@ -51,6 +51,13 @@ func getBool(key string, fallback bool) bool {
 	return parsed
 }
 
+func getString(key string, fallback string) string {
+	if val := strings.TrimSpace(os.Getenv(key)); val != "" {
+		return val
+	}
+	return fallback
+}
+
 func getHost(key string, fallback string) string {
 	val := strings.TrimSpace(os.Getenv(key))
 	if net.ParseIP(val) == nil {
@@ -108,6 +115,14 @@ var (
 	Port                 = getInt("PORT", 8000)
 	// Interface to listen on; 127.0.0.1 when a local proxy (Caddy) fronts it.
 	Host                 = getHost("JAM_HOST", "0.0.0.0")
+
+	// The web invite page: the app it opens and where to get it.
+	InviteAppName     = getString("JAM_APP_NAME", "BitChord")
+	InviteAppPackage  = getString("JAM_APP_PACKAGE", "")
+	InviteDownloadURL = getString("JAM_DOWNLOAD_URL", "https://github.com/kushagrasinghx/BitChord/releases")
+	InviteLang        = getString("JAM_INVITE_LANG", "en")
+	// Signing-certificate SHA-256 fingerprints for /.well-known/assetlinks.json.
+	AssetLinksSHA256 = getCSV("JAM_ASSETLINKS_SHA256", "")
 )
 
 // Open-app heartbeats. The interval is handed back on every ping, so it can be

@@ -52,6 +52,9 @@ val listenTogetherServer: String = (
         ?: System.getenv("LISTEN_TOGETHER_SERVER")
         ?: "https://bitchord-listen-together.onrender.com"
     ).trim().trimEnd('/')
+// The party server's host: its /invite links open this app (see the manifest).
+val listenTogetherHost: String = listenTogetherServer.substringAfter("://")
+    .substringBefore('/').substringBefore(':').ifBlank { "localhost" }
 
 /*
  * The service that checks this app's hardware key attestation and issues addon
@@ -149,6 +152,7 @@ android {
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LOSSLESS_USER_AGENT", "\"${losslessUserAgent.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        manifestPlaceholders["listenTogetherHost"] = listenTogetherHost
         buildConfigField(
             "String",
             "LISTEN_TOGETHER_SERVER",

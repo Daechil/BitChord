@@ -575,5 +575,27 @@ class JamInviteLinkTest {
         assertEquals("Job A's late publication must be dropped", "https://server-b.example.com", currentEffective)
         assertEquals(ServerConnectionState.CustomOnline(25L), currentState)
     }
-}
 
+    @Test
+    fun `KO - own server invite opens on that server`() {
+        val own = "https://griffin-music.party"
+        val invite = JamInviteLink.parseInvite("https://griffin-music.party/invite/a1b2c3", ownServer = own)
+        assertEquals("A1B2C3", invite?.code)
+        assertEquals(own, invite?.serverUrl)
+        assertNull(JamInviteLink.parseInvite("https://griffin-music.party/other/a1b2c3", ownServer = own))
+        assertNull(JamInviteLink.parseInvite("http://griffin-music.party/invite/a1b2c3", ownServer = own))
+        assertNull(JamInviteLink.parseInvite("https://evil.example/invite/a1b2c3", ownServer = own))
+    }
+
+    @Test
+    fun `KO - share link points at the party's own server`() {
+        val own = "https://griffin-music.party"
+        assertEquals("https://griffin-music.party/invite/ABC123", JamInviteLink.shareUrl("abc123", null, own))
+        assertEquals("https://griffin-music.party/invite/ABC123", JamInviteLink.shareUrl("abc123", own, own))
+        assertEquals("https://other.example/invite/ABC123", JamInviteLink.shareUrl("abc123", "https://other.example/", own))
+        // Upstream's site only when upstream's server is this build's default too.
+        val upstream = JamInviteLink.UPSTREAM_SERVER
+        assertEquals("${JamInviteLink.ORIGIN}/invite/ABC123", JamInviteLink.shareUrl("abc123", null, upstream))
+        assertEquals("$upstream/invite/ABC123", JamInviteLink.shareUrl("abc123", upstream, own))
+    }
+}

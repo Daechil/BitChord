@@ -125,7 +125,27 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // threads racing to create it. Joined before onCreate returns, so
         // nothing that runs after startup can see any of them half open.
         val backgroundInit = thread(name = "startup-init") {
+            // Tidal/Qobuz broker sessions are secrets: encrypted-only, and with no
+            // Keystore they live for this run alone rather than in plain prefs.
+            // Wired before the registry builds those sources, which read it.
+            com.music.bitchord.auth.EncryptedPrefs.openSecure(this, "bitchord_lossless")?.let { prefs ->
+                com.music.bitchord.data.sources.lossless.LosslessStore.read = { prefs.getString(it, null) }
+                com.music.bitchord.data.sources.lossless.LosslessStore.write = { key, value -> prefs.edit().putString(key, value).apply() }
+            }
+            // A session that ran out while the app was closed is reported (and its source switched off) like any other.
+            com.music.bitchord.data.sources.lossless.LosslessProvider.all.forEach { it.session.reload() }
+            // Tidal's DASH manifests, played from files only this directory may hold.
+            com.music.bitchord.data.sources.lossless.LosslessManifests.install(cacheDir)
             SourceRegistry.init(this)
+            com.music.bitchord.data.sources.LosslessSource.watchExpiry(CoroutineScope(Dispatchers.Main)) { provider ->
+                android.widget.Toast.makeText(
+                    this,
+                    getString(R.string.lossless_verify_expired_notice, provider.label),
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+            // Renews a session before it ends even with the app closed; a failure is a notification.
+            com.music.bitchord.data.sources.LosslessReminderAlarms.install(this, CoroutineScope(Dispatchers.Main))
             AndroidStreamHooks.initInnerTubeX(this)
             // Its own directory: canvas clips are looping video, not audio, and
             // belong in a cache AudioCache's own limit and eviction policy were

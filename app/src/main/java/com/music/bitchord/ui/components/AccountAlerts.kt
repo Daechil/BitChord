@@ -564,19 +564,35 @@ fun AddonEditorAlert(
      * on it still talking about addons.
      */
     removeLabel: String? = null,
+    /**
+     * The User-Agent the addon is asked with, as a second field, or null for
+     * editors that have none (the party server, the signature API). Blank is
+     * the default agent, which the placeholder names.
+     */
+    userAgentValue: String? = null,
+    onUserAgentChange: (String) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
+    val agentLabel = stringResource(R.string.addon_user_agent)
     ServerEditorAlert(
         hazeState = hazeState,
         title = title,
         description = description,
-        fields = listOf(
+        fields = listOfNotNull(
             EditorField(
                 value = urlValue,
                 onChange = onUrlChange,
                 placeholder = urlPlaceholder,
                 keyboardType = KeyboardType.Uri,
             ),
+            userAgentValue?.let {
+                EditorField(
+                    value = it,
+                    onChange = onUserAgentChange,
+                    placeholder = "$agentLabel · ${com.music.bitchord.data.sources.addon.AddonClient.DEFAULT_USER_AGENT}",
+                    keyboardType = KeyboardType.Uri,
+                )
+            },
         ),
         status = status,
         statusIsGood = statusIsGood,

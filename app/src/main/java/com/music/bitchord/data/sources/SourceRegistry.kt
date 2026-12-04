@@ -39,7 +39,7 @@ data class SourceConfig(
     val label: String = "",
     val baseUrl: String = "",
     /** JioSaavn is opt-in because catalogue matches can select the wrong recording. */
-    val enabled: Boolean = kind != SourceKind.JIOSAAVN,
+    val enabled: Boolean = kind != SourceKind.JIOSAAVN && !kind.isLossless,
     /**
      * The addon's `allowDownloads`, as its manifest last said. Stored rather
      * than asked each time so the answer is there without a request — see
@@ -61,6 +61,12 @@ data class SourceConfig(
     val qualityOptions: List<AddonQualityOption> = emptyList(),
     /** Which of [qualityOptions] the user chose, or null for the first one listed. */
     val pickedQuality: String? = null,
+    /**
+     * The User-Agent this addon is asked with (from GripS); blank for
+     * [com.music.bitchord.data.sources.addon.AddonClient.DEFAULT_USER_AGENT].
+     * Some addons gate on it.
+     */
+    val userAgent: String = "",
     /**
      * Whether the addon's manifest declares `bitchordAuth`, as it last said;
      * null until it has been read. Addons that don't are out of date. They are
@@ -498,8 +504,12 @@ object SourceRegistry {
      * [existing] is carried through so editing a saved source keeps its id and
      * its on/off state; a new source gets a fresh config.
      */
-    suspend fun identify(url: String, existing: SourceConfig? = null): Result<SourceConfig> {
-        val detected = SourceFormats.identify(url).getOrElse { return Result.failure(it) }
+    suspend fun identify(
+        url: String,
+        existing: SourceConfig? = null,
+        userAgent: String = existing?.userAgent.orEmpty(),
+    ): Result<SourceConfig> {
+        val detected = SourceFormats.identify(url, userAgent).getOrElse { return Result.failure(it) }
         return when (detected) {
             is DetectedFormat.Addon -> Result.success(
                 (existing ?: SourceConfig(kind = SourceKind.ADDON)).copy(
@@ -510,6 +520,7 @@ object SourceRegistry {
                     checkValidLossless = detected.manifest.requiresLosslessOutput,
                     qualityOptions = detected.manifest.qualityOptions,
                     bitchordAuth = detected.manifest.requiresBitChordAuth,
+                    userAgent = userAgent.trim(),
                     // The address may now name a different addon, whose list
                     // this pick was never on.
                     pickedQuality = existing?.pickedQuality?.takeIf { picked ->
@@ -587,6 +598,7 @@ object SourceRegistry {
         SourceKind.CUSTOM_MODULE -> ModuleSource(config)
         SourceKind.MODULE -> ModuleSource(config)
         SourceKind.JIOSAAVN -> JioSaavnSource(config)
+        SourceKind.TIDAL, SourceKind.QOBUZ -> LosslessSource(config)
         SourceKind.YOUTUBE -> YouTubeSource(config)
     }
 
@@ -631,7 +643,7 @@ object SourceRegistry {
             .build()
             .toString()
 
-    private val BUILT_IN_KINDS = listOf(SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
+    private val BUILT_IN_KINDS = listOf(SourceKind.TIDAL, SourceKind.QOBUZ, SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
 
     private const val KEY_SOURCES = "sources"
     /** One-shot migration: existing users must explicitly opt in again. */

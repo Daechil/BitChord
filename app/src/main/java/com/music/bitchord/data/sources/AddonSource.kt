@@ -41,7 +41,7 @@ class AddonSource(
     override val displayName: String get() = config.displayName
 
     /** Holds the pick for this instance's life: changing it is an edit, and [SourceRegistry] rebuilds on one. */
-    private val client = AddonClient(config.baseUrl, config.pickedQuality)
+    private val client = AddonClient(config.baseUrl, config.pickedQuality, config.userAgent)
 
     /**
      * Rows this addon has recently handed over, by their own track id.
@@ -430,6 +430,14 @@ class AddonSource(
             url = url,
             format = format,
             durationSec = rows[trackId]?.durationSec,
+            // Served from the addon's own host, the stream is gated the same way
+            // its API is — so with a User-Agent of its own it is asked for with
+            // that one. A CDN the addon hands off to keeps the player's own.
+            headers = if (config.userAgent.isNotBlank() && client.ownsHost(url)) {
+                mapOf("User-Agent" to client.userAgent)
+            } else {
+                emptyMap()
+            },
         )
     }
 

@@ -36,10 +36,23 @@ import java.util.concurrent.TimeUnit
  * [pickedQuality] is the `quality` value the listener chose for this addon, or
  * null for the addon's first listed option. See [settingsFor] for when it applies.
  */
-class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null) {
+class AddonClient(
+    rawBaseUrl: String,
+    private val pickedQuality: String? = null,
+    userAgent: String = "",
+) {
 
     /** Where this addon lives, with `/manifest.json` and trailing slashes off. */
     val baseUrl: String = normalizeBase(rawBaseUrl)
+
+    /** What every request to this addon says it is — see [SourceConfig.userAgent]. */
+    val userAgent: String = agentOrDefault(userAgent)
+
+    /** Whether [url] is on this addon's own server rather than somewhere it hands off to. */
+    fun ownsHost(url: String): Boolean {
+        val host = url.toHttpUrlOrNull()?.host ?: return false
+        return host.equals(baseUrl.toHttpUrlOrNull()?.host, ignoreCase = true)
+    }
 
     private val json = Json {
         isLenient = true
@@ -388,7 +401,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
             val auth = if (authRequired && authAllowed) authHeaders(currentUrl, rejectedToken) else emptyMap()
             val request = Request.Builder().url(currentUrl)
                 .header("Accept", "application/json")
-                .header("User-Agent", USER_AGENT)
+                .header("User-Agent", userAgent)
                 .apply { auth.forEach { (name, value) -> header(name, value) } }
                 .build()
 
@@ -609,7 +622,16 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         private const val BACKOFF_BASE_MS = 500L
         private const val BACKOFF_CAP_MS = 8_000L
 
-        private val USER_AGENT = "BitChord/v${com.music.bitchord.BuildConfig.VERSION_NAME}"
+        /** What an addon is asked with when its config names no agent of its own. */
+        val DEFAULT_USER_AGENT = "BitChord/v${com.music.bitchord.BuildConfig.VERSION_NAME}"
+
+        /**
+         * [custom] as a header value can carry it: printable ASCII only, so a
+         * pasted line break can neither fail the request nor add a header of
+         * its own. Blank, or nothing left after that, is [DEFAULT_USER_AGENT].
+         */
+        fun agentOrDefault(custom: String?): String =
+            custom.orEmpty().filter { it in ' '..'~' }.trim().take(256).ifBlank { DEFAULT_USER_AGENT }
 
         /**
          * What [probeSearch] asks for. Deliberately an ordinary word rather

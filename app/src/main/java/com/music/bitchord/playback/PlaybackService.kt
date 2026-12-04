@@ -1924,7 +1924,13 @@ class PlaybackService : MediaLibraryService() {
             // Innermost, so it chunks the real googlevideo URL the resolver
             // above has already substituted in — see [ChunkedDataSource] for
             // why an open-ended read of one is worth avoiding.
-            ChunkedDataSource.Factory(OkHttpDataSource.Factory(Http.client), STREAM_CHUNK_BYTES),
+            // Wrapped so a Tidal DASH manifest saved by LosslessManifests can be
+            // opened from its file; any other file:// URL is refused, and every
+            // http(s) URL — the manifest's segments with them — still goes
+            // through the chunked OkHttp source.
+            com.music.bitchord.data.sources.lossless.LosslessManifests.DataSourceFactory(
+                ChunkedDataSource.Factory(OkHttpDataSource.Factory(Http.client), STREAM_CHUNK_BYTES),
+            ),
         ) { dataSpec ->
             // Wrapped rather than folded into the resolver above so the record
             // is made in one place for every branch of it, and made from what

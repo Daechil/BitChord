@@ -65,6 +65,18 @@ val addonAuthServer: String = (
         ?: "https://bitchord-auth.kushagrasingh.in"
     ).trim().trimEnd('/')
 
+/*
+ * What the built-in Tidal and Qobuz sources send as their User-Agent to the
+ * Zarz broker and the two catalogues (LosslessProvider.userAgent). It matches
+ * the Mornye release those extensions come from; bump it with Mornye's
+ * releases. Empty falls back to that default.
+ */
+val losslessUserAgent: String = (
+    localProps.getProperty("LOSSLESS_USER_AGENT")
+        ?: System.getenv("LOSSLESS_USER_AGENT")
+        ?: ""
+    ).trim().ifEmpty { "Mornye/5.4.0" }
+
 // See the root build.gradle.kts: one version for the phone and its watch app.
 val betaSuffix = rootProject.extra["bitchordBetaSuffix"] as String
 
@@ -136,6 +148,7 @@ android {
         // Last.fm credentials are supplied locally and never committed.
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "LOSSLESS_USER_AGENT", "\"${losslessUserAgent.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField(
             "String",
             "LISTEN_TOGETHER_SERVER",

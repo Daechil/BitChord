@@ -439,6 +439,7 @@ class MainActivity : AppCompatActivity() {
         openTranslateAheadLog(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
+        com.music.bitchord.data.sources.LosslessRenewLink.consume(this, intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -547,6 +548,7 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
         openTranslateAheadLog(intent)
+        com.music.bitchord.data.sources.LosslessRenewLink.consume(this, intent)
     }
 
     /** A tap on a "translate ahead" notification: the log, over whatever is showing. */

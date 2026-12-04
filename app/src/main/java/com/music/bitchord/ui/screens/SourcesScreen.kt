@@ -78,6 +78,9 @@ import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceHealth
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
+import com.music.bitchord.data.sources.LosslessSource
+import com.music.bitchord.data.sources.lossless.LosslessProvider
+import com.music.bitchord.auth.LosslessVerifyDialog
 import com.music.bitchord.ui.components.AddonEditorAlert
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +145,21 @@ fun SourcesScreen(
     /** Last known reachability per source, filled in as the probes come back. */
     val health = remember { mutableStateMapOf<String, SourceHealth>() }
     val losslessOutput by LosslessOutput.state.collectAsStateWithLifecycle()
+    val tidalVerified by LosslessProvider.Tidal.session.verified.collectAsStateWithLifecycle()
+    val qobuzVerified by LosslessProvider.Qobuz.session.verified.collectAsStateWithLifecycle()
+    val tidalExpired by LosslessProvider.Tidal.session.expired.collectAsStateWithLifecycle()
+    val qobuzExpired by LosslessProvider.Qobuz.session.expired.collectAsStateWithLifecycle()
+    val tidalUntil by LosslessProvider.Tidal.session.expiresAtMs.collectAsStateWithLifecycle()
+    val qobuzUntil by LosslessProvider.Qobuz.session.expiresAtMs.collectAsStateWithLifecycle()
+    // The built-in Tidal/Qobuz source being verified, and its row: closed
+    // without a session, the switch goes back off.
+    var verifying by remember { mutableStateOf<Pair<LosslessProvider, String>?>(null) }
+    verifying?.let { (provider, configId) ->
+        LosslessVerifyDialog(provider) {
+            if (!provider.session.verified.value) SourceRegistry.setEnabled(configId, false)
+            verifying = null
+        }
+    }
 
     // Every source that has a server to reach is probed, so an addon gets a
     // reachability line — which is the only feedback that a URL just pasted in
@@ -235,7 +253,21 @@ fun SourcesScreen(
                     SourceRow(
                         position = position,
                         config = config,
-                        health = health[config.id],
+                        health = if (config.kind.isLossless) {
+                            val qobuz = config.kind == SourceKind.QOBUZ
+                            when {
+                                config.enabled && (if (qobuz) qobuzVerified else tidalVerified) -> SourceHealth.Ok(
+                                    (if (qobuz) qobuzUntil else tidalUntil)
+                                        ?.let { stringResource(R.string.lossless_verified_until, LosslessSource.shortDateTime(it)) }
+                                        ?: stringResource(R.string.lossless_verified),
+                                )
+                                (if (qobuz) qobuzExpired else tidalExpired) ->
+                                    SourceHealth.Rejected(stringResource(R.string.lossless_verify_expired))
+                                else -> SourceHealth.Rejected(stringResource(R.string.lossless_verify_on_enable))
+                            }
+                        } else {
+                            health[config.id]
+                        },
                         // Switched on, but not reached on this connection. Said
                         // on the row rather than by moving the switch, so the
                         // switch keeps meaning "I want this source" and the
@@ -260,6 +292,12 @@ fun SourcesScreen(
                                     onConfirmJioSaavn()
                                 } else {
                                     SourceRegistry.setEnabled(config.id, enabled)
+                                    // Turning a built-in lossless source on always verifies
+                                    // afresh; turning it off drops its session.
+                                    if (config.kind.isLossless) {
+                                        LosslessSource.toggled(enabled, LosslessSource.providerFor(config.kind))
+                                            ?.let { verifying = it to config.id }
+                                    }
                                 }
                             })
                         },
@@ -808,6 +846,7 @@ private fun SourceRow(
                 SourceKind.CUSTOM_MODULE -> SfIcons.Extension
                 SourceKind.MODULE -> SfIcons.Extension
                 SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon
+                SourceKind.TIDAL, SourceKind.QOBUZ -> SfIcons.GraphicEq
                 SourceKind.YOUTUBE -> SfIcons.PlayCircle
             },
             contentDescription = null,
@@ -1009,6 +1048,7 @@ internal fun SourceEditorAlert(
 ) {
     val isNew = SourceRegistry.config(config.id) == null
     var baseUrl by remember { mutableStateOf(config.baseUrl) }
+    var userAgent by remember { mutableStateOf(config.userAgent) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var statusIsGood by remember { mutableStateOf(false) }
@@ -1030,7 +1070,7 @@ internal fun SourceEditorAlert(
         status = null
         scope.launch {
             val identified = withContext(Dispatchers.IO) {
-                runCatching { SourceRegistry.identify(baseUrl.trim(), config.takeUnless { isNew }) }
+                runCatching { SourceRegistry.identify(baseUrl.trim(), config.takeUnless { isNew }, userAgent) }
                     .getOrElse { Result.failure(it) }
             }
             val found = identified.getOrNull()
@@ -1107,6 +1147,10 @@ internal fun SourceEditorAlert(
         onTest = { run(thenSave = false) },
         onSave = { run(thenSave = true) },
         onRemove = if (isNew) null else onDelete,
+        // An agent of its own, for an addon that gates on it (from GripS). A
+        // test result was run with the old one, so it is cleared on an edit.
+        userAgentValue = userAgent,
+        onUserAgentChange = { userAgent = it; status = null },
         onDismiss = onDismiss,
     )
 }

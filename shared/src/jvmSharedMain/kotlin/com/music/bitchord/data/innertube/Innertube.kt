@@ -577,32 +577,15 @@ object Innertube {
      * client context paired with a web session's cookie is not a combination
      * Google recognises.
      */
-    suspend fun browseMobile(browseId: String, params: String? = null, sendVisitor: Boolean = true): JsonObject =
+    suspend fun browseMobile(browseId: String, params: String? = null): JsonObject =
         postMusicAnonymous(
             endpoint = "browse",
             clientId = ANDROID_MUSIC_CLIENT_ID,
             clientName = "ANDROID_MUSIC",
             clientVersion = ANDROID_MUSIC_VERSION,
-            sendVisitor = sendVisitor,
         ) {
             put("browseId", browseId)
             params?.let { put("params", it) }
-        }
-
-    /**
-     * KO: the next page of a [browseMobile] page (Samples), asked as the same
-     * anonymous phone client the first page came from: its token means nothing
-     * to the signed-in web client [browseContinuation] asks as.
-     */
-    suspend fun browseMobileContinuation(token: String, sendVisitor: Boolean = true): JsonObject =
-        postMusicAnonymous(
-            endpoint = "browse",
-            clientId = ANDROID_MUSIC_CLIENT_ID,
-            clientName = "ANDROID_MUSIC",
-            clientVersion = ANDROID_MUSIC_VERSION,
-            sendVisitor = sendVisitor,
-        ) {
-            put("continuation", token)
         }
 
     /**
@@ -1322,11 +1305,8 @@ object Innertube {
         clientId: String = WEB_REMIX_CLIENT_ID,
         clientName: String = "WEB_REMIX",
         clientVersion: String = webRemixVersion,
-        /** KO: false leaves this session's visitor id out, for a page that won't take it from another client. */
-        sendVisitor: Boolean = true,
         bodyExtras: JsonObjectBuilder.() -> Unit,
     ): JsonObject {
-        val visitorData = visitorData.takeIf { sendVisitor }
         return withRetry {
             client.post("$MUSIC_BASE/$endpoint") {
                 contentType(ContentType.Application.Json)

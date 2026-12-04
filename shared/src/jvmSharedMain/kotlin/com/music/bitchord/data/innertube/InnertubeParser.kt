@@ -1944,58 +1944,6 @@ object InnertubeParser {
         if (title.isBlank() || items.isEmpty()) null else PodcastShelf(title, items)
     }
 
-    /**
-     * KO: a page of Samples (`FEmusic_immersive`, phone client only), first page or
-     * continuation alike: every `musicImmersiveVideoRenderer` in it, wherever the
-     * envelope puts them, and the token for the next page.
-     */
-    fun parseSamples(response: JsonObject): SamplesPage {
-        val renderers = ArrayList<JsonObject>()
-        var next: String? = null
-        fun walk(el: JsonElement?) {
-            when (el) {
-                is JsonObject -> {
-                    el.o("musicImmersiveVideoRenderer")?.let { renderers += it; return }
-                    if (next == null) {
-                        next = el.o("nextContinuationData").s("continuation")
-                            ?: el.o("continuationCommand").s("token")
-                    }
-                    el.values.forEach(::walk)
-                }
-                is JsonArray -> el.forEach(::walk)
-                else -> Unit
-            }
-        }
-        walk(response)
-        return SamplesPage(renderers.mapNotNull(::parseSample).distinctBy { it.videoId }, next)
-    }
-
-    private fun parseSample(r: JsonObject): Sample? {
-        val watch = r.o("inlinePlaybackCommand").o("inlinePlaybackCommand").o("watchEndpoint").o("watchEndpoint")
-            ?: return null
-        val videoId = watch.s("videoId") ?: return null
-        val clip = watch.o("watchEndpointClipConfig").o("clipConfig")
-        val start = clip.s("startTimeMs")?.toLongOrNull() ?: watch.s("startTimeSeconds")?.toLongOrNull()?.times(1000) ?: 0L
-        val end = clip.s("endTimeMs")?.toLongOrNull() ?: watch.s("endTimeSeconds")?.toLongOrNull()?.times(1000)
-        val meta = r.o("overlay").o("elementRenderer").o("newElement").o("type").o("componentType").o("model")
-            .o("musicSamplesOverlayModel").o("data").o("trackMetadataOverlayData")
-        val title = meta.s("trackTitle") ?: return null
-        val album = meta.o("onTapCommand").o("innertubeCommand").o("commandExecutorCommand").a("commands").orEmpty()
-            .firstNotNullOfOrNull { it.o("browseEndpoint").s("browseId") }
-            ?: meta.o("onTapCommand").o("innertubeCommand").o("browseEndpoint").s("browseId")
-        val thumb = r.o("thumbnail").o("musicThumbnailRenderer").o("thumbnail").a("thumbnails").best()
-            ?: r.o("thumbnail").a("thumbnails").best()
-        return Sample(
-            videoId = videoId,
-            title = title,
-            artist = meta.s("artistName").orEmpty(),
-            thumbnailUrl = thumb,
-            startMs = start,
-            endMs = end?.takeIf { it > start },
-            albumBrowseId = album?.takeIf { it.startsWith("MPRE") },
-        )
-    }
-
     private fun sectionContents(response: JsonObject): List<JsonElement> = response.o("contents")
         .o("singleColumnBrowseResultsRenderer").a("tabs")?.firstOrNull()
         .o("tabRenderer").o("content").o("sectionListRenderer").a("contents")
@@ -2085,18 +2033,3 @@ private fun JsonArray?.isNotSquare(): Boolean {
     if (width <= 0 || height <= 0) return false
     return width / height !in 0.85..1.15
 }
-
-/** KO: one clip from Samples: the part of [videoId] from [startMs] to [endMs]. */
-data class Sample(
-    val videoId: String,
-    val title: String,
-    val artist: String,
-    val thumbnailUrl: String?,
-    val startMs: Long,
-    val endMs: Long?,
-    val albumBrowseId: String?,
-    /** A music video (YouTube's own samples are) rather than a plain track. */
-    val isVideo: Boolean = true,
-)
-
-data class SamplesPage(val samples: List<Sample>, val continuation: String?)

@@ -1068,38 +1068,6 @@ object YtMusicRepository {
         InnertubeParser.parsePodcastShelves(Innertube.browse("FEmusic_podcasts"))
     }
 
-    /**
-     * KO: Samples, a page at a time: the first with no [continuation], then the token each page gives.
-     *
-     * Asked as the phone app, without an account. With this session's visitor id first; if that
-     * fails or comes back empty (a signed-in session's id may not be taken by the phone client),
-     * once more without it — and from then on without it.
-     */
-    suspend fun samples(continuation: String? = null): Result<com.music.bitchord.data.innertube.SamplesPage> =
-        call("samples") {
-            suspend fun ask(visitor: Boolean) = InnertubeParser.parseSamples(
-                continuation?.let { Innertube.browseMobileContinuation(it, visitor) }
-                    ?: Innertube.browseMobile("FEmusic_immersive", sendVisitor = visitor),
-            )
-            if (!samplesWithVisitor) return@call ask(false)
-            val first = runCatching { ask(true) }
-            first.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
-            first.getOrNull()?.takeIf { it.samples.isNotEmpty() } ?: run {
-                val second = runCatching { ask(false) }
-                second.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
-                val page = second.getOrNull()
-                if (page != null && page.samples.isNotEmpty()) {
-                    samplesWithVisitor = false
-                    page
-                } else {
-                    // Neither worked: report the first failure (or the empty page) as it was.
-                    first.getOrNull() ?: page ?: throw (first.exceptionOrNull() ?: second.exceptionOrNull()!!)
-                }
-            }
-        }
-
-    @Volatile private var samplesWithVisitor = true
-
     /** KO: the podcasts this account follows (signed in only). */
     suspend fun libraryPodcasts(): Result<List<ShelfItem>> = call("libraryPodcasts") {
         libraryItemsPaged("FEmusic_library_non_music_audio_list")

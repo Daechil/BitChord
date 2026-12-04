@@ -136,9 +136,6 @@ object KoCharts {
 
 /** Explore's rows for the charts: a heading with the country, then the chart shelves. */
 fun chartRows(onItemClick: (ShelfItem) -> Unit): LazyListScope.() -> Unit = {
-    // Samples hands its picks (a full song, an album) to the same handler.
-    KoSamples.onItemClick = onItemClick
-    item(key = "ko-samples-entry") { SamplesEntry() }
     item(key = "ko-charts-head") { ChartsHeading() }
     item(key = "ko-charts-body") { ChartsBody(onItemClick) }
 }

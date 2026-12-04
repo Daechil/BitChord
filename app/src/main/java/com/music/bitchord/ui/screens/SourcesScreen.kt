@@ -152,6 +152,7 @@ fun SourcesScreen(
     val qobuzExpired by LosslessProvider.Qobuz.session.expired.collectAsStateWithLifecycle()
     val tidalUntil by LosslessProvider.Tidal.session.expiresAtMs.collectAsStateWithLifecycle()
     val qobuzUntil by LosslessProvider.Qobuz.session.expiresAtMs.collectAsStateWithLifecycle()
+    val autoVerify by LosslessAutoVerify.enabled.collectAsStateWithLifecycle()
     // The built-in Tidal/Qobuz source being verified, and its row: closed
     // without a session, the switch goes back off.
     var verifying by remember { mutableStateOf<Pair<LosslessProvider, String>?>(null) }
@@ -262,6 +263,10 @@ fun SourcesScreen(
                                         ?.let { stringResource(R.string.lossless_verified_until, LosslessSource.shortDateTime(it)) }
                                         ?: stringResource(R.string.lossless_verified),
                                 )
+                                // KO: auto verify keeps the switch on without a session; "turn it
+                                // on again" would be wrong, the check comes up on the next open.
+                                config.enabled && autoVerify ->
+                                    SourceHealth.Rejected(stringResource(R.string.lossless_auto_verify_waiting))
                                 (if (qobuz) qobuzExpired else tidalExpired) ->
                                     SourceHealth.Rejected(stringResource(R.string.lossless_verify_expired))
                                 else -> SourceHealth.Rejected(stringResource(R.string.lossless_verify_on_enable))

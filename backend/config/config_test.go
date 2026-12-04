@@ -106,3 +106,26 @@ func TestIsAllowedOrigin(t *testing.T) {
 		t.Errorf("empty origin allowed")
 	}
 }
+
+func TestParseHost(t *testing.T) {
+	for _, c := range []struct {
+		raw, want string
+	}{
+		{"", "0.0.0.0"},
+		{"   ", "0.0.0.0"},
+		{"127.0.0.1", "127.0.0.1"},
+		{" 127.0.0.1 ", "127.0.0.1"},
+		{"::1", "::1"},
+	} {
+		got, err := parseHost(c.raw, "0.0.0.0")
+		if err != nil || got != c.want {
+			t.Errorf("parseHost(%q) = %q, %v; want %q", c.raw, got, err, c.want)
+		}
+	}
+	// A set but unusable value is an error, never the every-interface fallback.
+	for _, bad := range []string{"localhost", "127.0.0.l", "127.0.0.1:8000", "[::1]"} {
+		if got, err := parseHost(bad, "0.0.0.0"); err == nil {
+			t.Errorf("parseHost(%q) = %q; want an error", bad, got)
+		}
+	}
+}

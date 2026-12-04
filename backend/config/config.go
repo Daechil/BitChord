@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"log"
 	"net"
 	"net/url"
@@ -58,12 +59,26 @@ func getString(key string, fallback string) string {
 	return fallback
 }
 
+// getHost reads the interface to listen on: unset is fallback, anything else
+// must be an IP address. A typo must not quietly widen the listener to every
+// interface, so it stops the server instead.
 func getHost(key string, fallback string) string {
-	val := strings.TrimSpace(os.Getenv(key))
-	if net.ParseIP(val) == nil {
-		return fallback
+	host, err := parseHost(os.Getenv(key), fallback)
+	if err != nil {
+		log.Fatalf("%s: %v", key, err)
 	}
-	return val
+	return host
+}
+
+func parseHost(raw string, fallback string) (string, error) {
+	val := strings.TrimSpace(raw)
+	if val == "" {
+		return fallback, nil
+	}
+	if net.ParseIP(val) == nil {
+		return "", fmt.Errorf("%q is not an IP address (e.g. 127.0.0.1); not starting rather than listening on every interface", val)
+	}
+	return val, nil
 }
 
 func getOrigin(key string) string {

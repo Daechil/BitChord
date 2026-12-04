@@ -787,4 +787,5 @@ Adding: %4$s
     <string name="lossless_auto_verify">Verify again automatically</string>
     <string name="lossless_auto_verify_on">While the app is open, a source switched on but not verified opens its check by itself. Ended sessions keep the source on.</string>
     <string name="lossless_auto_verify_off">When verification ends, the source turns off and you get a notice.</string>
+    <string name="lossless_auto_verify_waiting">Needs verifying · asked next time the app opens</string>
 </resources>

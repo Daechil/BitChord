@@ -497,6 +497,7 @@ class MainActivity : AppCompatActivity() {
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
                     )
+                    com.music.bitchord.auth.LosslessAutoVerifyHost()
                 }
                 }
             }

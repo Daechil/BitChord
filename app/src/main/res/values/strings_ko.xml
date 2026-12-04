@@ -784,4 +784,9 @@ Adding: %4$s
     <string name="lossless_renew_failed">Couldn’t renew %1$s. Turn it on again in Sources.</string>
     <string name="lossless_channel">Lossless sessions</string>
     <string name="addon_user_agent">User-Agent</string>
+    <string name="lossless_auto_verify">Verify again automatically</string>
+    <string name="lossless_auto_verify_on">When Tidal or Qobuz verification ends, the check opens by itself and the source turns back on once it passes.</string>
+    <string name="lossless_auto_verify_off">When verification ends, the source turns off and you get a notice.</string>
+    <string name="lossless_verify_ended_title">%1$s verification ended</string>
+    <string name="lossless_verify_ended_body">Tap to verify again</string>
 </resources>

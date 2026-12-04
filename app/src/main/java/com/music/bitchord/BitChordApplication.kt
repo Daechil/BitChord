@@ -137,7 +137,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             // Tidal's DASH manifests, played from files only this directory may hold.
             com.music.bitchord.data.sources.lossless.LosslessManifests.install(cacheDir)
             SourceRegistry.init(this)
+            com.music.bitchord.data.sources.LosslessAutoVerify.load()
             com.music.bitchord.data.sources.LosslessSource.watchExpiry(CoroutineScope(Dispatchers.Main)) { provider ->
+                if (com.music.bitchord.data.sources.LosslessAutoVerify.onExpired(this, provider)) return@watchExpiry
                 android.widget.Toast.makeText(
                     this,
                     getString(R.string.lossless_verify_expired_notice, provider.label),

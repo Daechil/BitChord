@@ -3378,7 +3378,8 @@ private class SettingsSearch(
 
 /**
  * KO: 무손실 재생 — auto verify ([LosslessAutoVerify]) and read-ahead / wait
- * ([com.music.bitchord.playback.ReadAhead]). Taps step through the choices.
+ * ([com.music.bitchord.playback.ReadAhead]). Short titles so the Griffin tag fits beside them;
+ * the step choices are chips rather than a tap that cycles.
  */
 @Composable
 private fun SettingsGroupScope.losslessPlaybackRows() {
@@ -3386,7 +3387,7 @@ private fun SettingsGroupScope.losslessPlaybackRows() {
     val verifyTitle = stringResource(R.string.lossless_auto_verify)
     row(verifyTitle, "lossless", "flac", "tidal", "qobuz", "verify", "무손실", "인증") {
         SettingsRow(
-            icon = SfIcons.GraphicEq,
+            icon = SfIcons.Cached,
             title = verifyTitle,
             subtitle = stringResource(if (on) R.string.lossless_auto_verify_on else R.string.lossless_auto_verify_off),
             trailing = { IosSwitch(checked = on, onCheckedChange = LosslessAutoVerify::setEnabled) },
@@ -3399,15 +3400,18 @@ private fun SettingsGroupScope.losslessPlaybackRows() {
     val wait by AppSettings.losslessWaitSeconds.collectAsStateWithLifecycle()
     val off = stringResource(R.string.lossless_off_short)
     val aheadTitle = stringResource(R.string.lossless_read_ahead)
-    val aheadValue = if (ahead == 0) off else stringResource(R.string.lossless_tracks, ahead)
+    val aheadSteps = (0..com.music.bitchord.playback.ReadAhead.MAX).toList()
+    val aheadLabels = aheadSteps.map { if (it == 0) off else stringResource(R.string.lossless_tracks, it) }
     val aheadSubtitle = if (ahead == 0) stringResource(R.string.lossless_read_ahead_off) else stringResource(R.string.lossless_read_ahead_on, ahead)
     row(aheadTitle, "lossless", "flac", "tidal", "qobuz", "read ahead", "무손실", "미리") {
         SettingsRow(
-            icon = SfIcons.GraphicEq,
+            icon = SfIcons.Download,
             title = aheadTitle,
-            subtitle = aheadSubtitle,
-            trailing = { Text(aheadValue, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-            onClick = { AppSettings.setLosslessReadAhead((ahead + 1) % (com.music.bitchord.playback.ReadAhead.MAX + 1)) },
+            subtitleContent = {
+                LosslessChoiceChips(aheadSubtitle, aheadLabels, aheadSteps.indexOf(ahead)) {
+                    AppSettings.setLosslessReadAhead(aheadSteps[it])
+                }
+            },
         )
     }
     if (ahead > 0) {
@@ -3415,18 +3419,25 @@ private fun SettingsGroupScope.losslessPlaybackRows() {
         val timingSubtitle = stringResource(
             if (whenBuffered) R.string.lossless_read_ahead_timing_buffered else R.string.lossless_read_ahead_timing_now,
         )
+        val timingLabels = listOf(
+            stringResource(R.string.lossless_timing_now_short),
+            stringResource(R.string.lossless_timing_buffered_short),
+        )
         row(timingTitle, "lossless", "flac", "무손실", "미리", "시점") {
             SettingsRow(
-                icon = SfIcons.GraphicEq,
+                icon = SfIcons.Clock,
                 title = timingTitle,
-                subtitle = timingSubtitle,
-                onClick = { AppSettings.setLosslessReadAheadWhenBuffered(!whenBuffered) },
+                subtitleContent = {
+                    LosslessChoiceChips(timingSubtitle, timingLabels, if (whenBuffered) 1 else 0) {
+                        AppSettings.setLosslessReadAheadWhenBuffered(it == 1)
+                    }
+                },
             )
         }
         val meteredTitle = stringResource(R.string.lossless_read_ahead_metered)
         row(meteredTitle, "lossless", "flac", "mobile data", "무손실", "모바일 데이터") {
             SettingsRow(
-                icon = SfIcons.GraphicEq,
+                icon = SfIcons.SignalCellularAlt,
                 title = meteredTitle,
                 subtitle = stringResource(R.string.lossless_read_ahead_metered_body),
                 trailing = { IosSwitch(checked = meteredOne, onCheckedChange = AppSettings::setLosslessReadAheadMeteredOne) },
@@ -3435,17 +3446,36 @@ private fun SettingsGroupScope.losslessPlaybackRows() {
         }
     }
     val waitTitle = stringResource(R.string.lossless_wait)
-    val waitValue = if (wait == 0) off else stringResource(R.string.lossless_seconds, wait)
+    val waitSteps = com.music.bitchord.playback.ReadAhead.WAIT_STEPS
+    val waitLabels = waitSteps.map { if (it == 0) off else stringResource(R.string.lossless_seconds, it) }
     val waitSubtitle = if (wait == 0) stringResource(R.string.lossless_wait_off) else stringResource(R.string.lossless_wait_on, wait)
     row(waitTitle, "lossless", "flac", "wait", "무손실", "기다리기") {
-        val steps = com.music.bitchord.playback.ReadAhead.WAIT_STEPS
         SettingsRow(
-            icon = SfIcons.GraphicEq,
+            icon = SfIcons.SleepTimer,
             title = waitTitle,
-            subtitle = waitSubtitle,
-            trailing = { Text(waitValue, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-            onClick = { AppSettings.setLosslessWaitSeconds(steps[(steps.indexOf(wait) + 1) % steps.size]) },
+            subtitleContent = {
+                LosslessChoiceChips(waitSubtitle, waitLabels, waitSteps.indexOf(wait)) {
+                    AppSettings.setLosslessWaitSeconds(waitSteps[it])
+                }
+            },
         )
+    }
+}
+
+/** KO: one line saying what the choice in force does, then the choices as chips. */
+@Composable
+private fun LosslessChoiceChips(subtitle: String, labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    Text(
+        text = subtitle,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        labels.forEachIndexed { index, label ->
+            com.music.bitchord.ui.components.FilterChip(label, selected = index == selected) { onPick(index) }
+        }
     }
 }
 

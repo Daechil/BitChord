@@ -215,7 +215,7 @@ internal fun arrangedHomeFeed(feed: List<HomeShelf>): List<HomeShelf> {
     val wanted = HomeSection.PODCASTS.filter { it.id !in layout.hidden }.toSet()
     val signedIn = com.music.bitchord.data.innertube.Innertube.cookie != null
     // Asked again when a section is switched on, on sign-in or out, and when the feed reloads.
-    LaunchedEffect(wanted, signedIn, feed.firstOrNull()?.title) { HomePodcasts.refresh(wanted, signedIn) }
+    LaunchedEffect(wanted, signedIn, feed) { HomePodcasts.refresh(wanted, signedIn) }
     val added = remember(podcasts, titles) {
         podcasts.mapNotNull { (section, items) -> titles[section]?.let { section.id to HomeShelf(it, items) } }.toMap()
     }
@@ -232,6 +232,13 @@ object HomePodcasts {
     private var loadedAt = 0L
     private var loadedFor: Pair<Set<HomeSection>, Boolean>? = null
     private var shownSignedIn: Boolean? = null
+
+    /** Another listener took over: nothing of the last one's is shown, and the next feed asks again. */
+    fun forget() {
+        loadedFor = null
+        shownSignedIn = null
+        _shelves.value = emptyMap()
+    }
 
     suspend fun refresh(wanted: Set<HomeSection>, signedIn: Boolean) {
         val key = wanted to signedIn

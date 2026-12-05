@@ -37,10 +37,26 @@ object LosslessReminderAlarms {
         LosslessReminders.watch(
             scope,
             cancel = { provider -> LosslessReminders.LEADS_MINUTES.forEach { alarms(app).cancel(alarm(app, provider, it)) } },
-            // Inexact: a reminder minutes late still lands inside the session's last hour, and needs no exact-alarm permission.
-            schedule = { provider, minutes, at -> alarms(app).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm(app, provider, minutes)) },
+            schedule = { provider, minutes, at -> schedule(app, provider, minutes, at) },
         )
     }
+
+    /** A reboot drops every alarm: set again each lead still ahead of the sessions held now. */
+    fun rearm(context: Context) {
+        val app = context.applicationContext
+        val now = System.currentTimeMillis()
+        LosslessProvider.all.forEach { provider ->
+            val end = provider.session.expiresAtMs.value ?: return@forEach
+            LosslessReminders.LEADS_MINUTES.forEach { lead ->
+                val at = end - lead * 60_000L
+                if (at > now) schedule(app, provider, lead, at)
+            }
+        }
+    }
+
+    // Inexact: a reminder minutes late still lands inside the session's last hour, and needs no exact-alarm permission.
+    private fun schedule(context: Context, provider: LosslessProvider, minutes: Int, at: Long) =
+        alarms(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm(context, provider, minutes))
 
     private fun alarms(context: Context) = context.getSystemService(AlarmManager::class.java)
 
@@ -100,6 +116,13 @@ class LosslessReminderReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+}
+
+/** After a reboot: the app's start has read the sessions back, so their reminders can be set again. */
+class LosslessBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) LosslessReminderAlarms.rearm(context)
     }
 }
 

@@ -1615,6 +1615,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // KO: Home's podcast shelves belong to one listener; another account or channel starts them over.
+        viewModelScope.launch {
+            combine(_activeAccountId, _activeProfileId) { account, profile -> account to profile }
+                .drop(1)
+                .collect { com.music.bitchord.ui.screens.HomePodcasts.forget() }
+        }
         startSearchPipeline()
         startSuggestPipeline()
         startTypeaheadMediaPipeline()

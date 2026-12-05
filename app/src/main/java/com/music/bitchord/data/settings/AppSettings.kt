@@ -2126,8 +2126,14 @@ object AppSettings {
 
     fun setAppVolume(value: Float) {
         appVolume.value = value.coerceIn(0f, 1f)
-        prefs.edit().putFloat(KEY_APP_VOLUME, appVolume.value).apply()
+        // A drag sends dozens of values a second: the level applies at once, the file is written once it rests.
+        volumeSaver.removeCallbacks(saveAppVolume)
+        volumeSaver.postDelayed(saveAppVolume, APP_VOLUME_SAVE_DELAY_MS)
     }
+
+    private val volumeSaver by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val saveAppVolume = Runnable { prefs.edit().putFloat(KEY_APP_VOLUME, appVolume.value).apply() }
+    private const val APP_VOLUME_SAVE_DELAY_MS = 400L
 
     fun setHideVolumeBar(value: Boolean) {
         hideVolumeBar.value = value

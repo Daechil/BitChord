@@ -52,6 +52,9 @@
     -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- KO: setting the Tidal/Qobuz renewal reminders again after a reboot (LosslessBootReceiver). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Reading local audio files across the device -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission
@@ -682,6 +685,15 @@
         <receiver
             android:name=".data.sources.LosslessReminderReceiver"
             android:exported="false" />
+
+        <!-- A reboot drops alarms; this sets the lossless reminders again. -->
+        <receiver
+            android:name=".data.sources.LosslessBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"

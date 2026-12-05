@@ -16,6 +16,8 @@ import subprocess
 import sys
 
 CHANGELOG = "KO_CHANGELOG.md"
+# A beta tag: "v1.10.1-ko.120-beta" before 2.0.0, "v2.0.0-beta.1" since.
+BETA = re.compile(r"-beta(\.\d+)?$")
 
 
 def sections(path=CHANGELOG):
@@ -55,15 +57,16 @@ def with_unreleased(tag, notes, repo=()):
     if tag not in tags:
         return notes
     folded = []
-    stable = not tag.endswith("-beta")
+    stable = not BETA.search(tag)
     for older in tags[tags.index(tag) + 1:]:
         # A stable release's own entry already sums up the betas before it.
-        if stable and older.endswith("-beta"):
+        if stable and BETA.search(older):
             continue
         if released(older, repo):
             break
         entry = sections_only(sections()[older])
-        short = re.sub(r"^v[\d.]+-", "", older)
+        # "ko.120-beta" for the old tags, "2.0.0-beta.1" since 2.0.0.
+        short = re.sub(r"^v[\d.]+-(?=ko\.)", "", older).lstrip("v")
         entry = re.sub(r"^### ", "### (%s) " % short, entry, flags=re.M)
         folded.append(entry)
     if not folded:
@@ -71,13 +74,15 @@ def with_unreleased(tag, notes, repo=()):
     return notes.strip() + "\n\n" + "\n\n".join(folded)
 
 
-def body(tag, notes, commit, apk):
+def body(tag, notes, commit, apk, build=""):
+    """[build] is the run number; tags before 2.0.0 carry it themselves (ko.N)."""
     version = tag[1:] if tag.startswith("v") else tag
-    build = re.search(r"ko[.-](\d+)(?:-beta)?$", tag)
+    in_tag = re.search(r"ko[.-](\d+)(?:-beta)?$", tag)
+    build = in_tag.group(1) if in_tag else str(build or "")
     facts = ["버전 " + version]
-    if build:
-        facts.append("빌드 " + build.group(1))
-    if tag.endswith("-beta"):
+    if build.isdigit():
+        facts.append("빌드 " + build)
+    if BETA.search(tag):
         # Said first, above the notes too: a beta is offered only to those who asked.
         facts.append("베타(시험판)")
     if commit and re.fullmatch(r"[0-9a-f]{7,40}", commit):
@@ -90,7 +95,7 @@ def body(tag, notes, commit, apk):
     )
     beta = (
         "> 🧪 **베타 버전이에요.** 앱 설정 › 기타 › **베타 버전 받기**를 켠 사람에게만 업데이트로 떠요. 문제가 있을 수 있어요.\n\n"
-        if tag.endswith("-beta")
+        if BETA.search(tag)
         else ""
     )
     if beta:
@@ -118,7 +123,7 @@ def build(args):
     else:
         notes = with_unreleased(args.tag, notes)
     with open(args.out, "w", encoding="utf-8") as out:
-        out.write(body(args.tag, notes, args.commit, args.apk))
+        out.write(body(args.tag, notes, args.commit, args.apk, args.build))
     print("wrote notes for %s to %s" % (args.tag, args.out))
 
 
@@ -134,7 +139,10 @@ def sync(args):
         apks = [a["name"] for a in release.get("assets", []) if a["name"].endswith(".apk")]
         # Griffin releases also carry a BitChord-KO copy for older builds; name Griffin's.
         apk = next((n for n in apks if n.startswith("Griffin-")), apks[0] if apks else None)
-        wanted = body(tag, with_unreleased(tag, notes, repo), release.get("targetCommitish"), apk)
+        # A 2.0.0+ tag has no build number in it: keep the one the build wrote.
+        written = re.search(r"· 빌드 (\d+)\b", release.get("body") or "")
+        wanted = body(tag, with_unreleased(tag, notes, repo), release.get("targetCommitish"), apk,
+                      written.group(1) if written else "")
         if (release.get("body") or "").strip() == wanted.strip():
             print("%s: already up to date" % tag)
             continue
@@ -158,6 +166,7 @@ def main():
     one.add_argument("--tag", required=True)
     one.add_argument("--commit", default="")
     one.add_argument("--apk", default="")
+    one.add_argument("--build", default="")
     one.add_argument("--out", required=True)
     one.set_defaults(run=build)
     every = commands.add_parser("sync")

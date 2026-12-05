@@ -19,8 +19,9 @@ import kotlinx.coroutines.launch
  * KO: the listener's choice to keep Tidal and Qobuz verified without going to
  * Sources. With it on, an ended session leaves the source's switch on, and while
  * the app is open any source switched on but not verified gets its check opened
- * ([com.music.bitchord.auth.LosslessAutoVerifyHost]); the captcha still needs a
- * person. Nothing happens with the app in the background.
+ * ([com.music.bitchord.auth.LosslessAutoVerifyHost]): first without a page, in
+ * case the broker lets it through, then on screen when the captcha needs a person.
+ * Nothing happens with the app in the background.
  */
 object LosslessAutoVerify {
     private const val KEY = "ko_auto_verify"
@@ -60,11 +61,15 @@ object LosslessAutoVerify {
                 .onFailure { TrackLog.w(TAG, "Auto verify can't follow the app's foreground", it) }
         }
         LosslessProvider.all.forEach { provider ->
+            val wanted = combine(_enabled, SourceRegistry.configs) { on, configs ->
+                on && configs.any { it.kind == LosslessSource.kindOf(provider) && it.enabled }
+            }.distinctUntilChanged()
             scope.launch {
-                combine(_enabled, foreground, provider.session.verified, SourceRegistry.configs) { on, open, verified, configs ->
-                    on && open && !verified && configs.any { it.kind == LosslessSource.kindOf(provider) && it.enabled }
-                }.distinctUntilChanged().collect { due -> if (due) request(provider) }
+                combine(wanted, foreground, provider.session.verified) { on, open, verified -> on && open && !verified }
+                    .distinctUntilChanged().collect { due -> if (due) request(provider) }
             }
+            // Its source switched off: a check under way (or about to start) is dropped.
+            scope.launch { wanted.collect { if (!it) finished(provider) } }
         }
     }
 

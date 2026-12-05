@@ -214,9 +214,9 @@ object AppUpdateChecker {
                 val body = release["body"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 (version to body).takeIf {
                     isNewer(version, after) && !isNewer(version, upTo) &&
-                        (includeBeta || !version.endsWith("-beta") || version == upTo) &&
+                        (includeBeta || !isBeta(version) || version == upTo) &&
                         // A stable release's notes already sum up the betas before it.
-                        (upTo.endsWith("-beta") || !version.endsWith("-beta"))
+                        (isBeta(upTo) || !isBeta(version))
                 }
             }
             .sortedWith { a, b -> if (isNewer(a.first, b.first)) -1 else if (isNewer(b.first, a.first)) 1 else 0 }
@@ -243,6 +243,11 @@ object AppUpdateChecker {
                 if (best == null || isNewer(candidate.first, best.first)) candidate else best
             }
             ?.second
+
+    /** Whether [version] is a beta: "1.10.1-ko.120-beta" before 2.0, "2.0.0-beta.1" since. */
+    fun isBeta(version: String): Boolean = BETA.containsMatchIn(version)
+
+    private val BETA = Regex("""-beta(\.\d+)?$""")
 
     /** For tests: [isNewer] on two version names. */
     internal fun newer(latest: String, current: String): Boolean = isNewer(latest, current)
@@ -448,16 +453,25 @@ object AppUpdateChecker {
      * ("-ko.7" — a release of its own, not a pre-release), and whether it
      * carries any other "-suffix" (e.g. "-beta2").
      */
-    private data class ParsedVersion(val parts: List<Int>, val isPreRelease: Boolean, val koBuild: Int? = null)
+    private data class ParsedVersion(
+        val parts: List<Int>,
+        val isPreRelease: Boolean,
+        val koBuild: Int? = null,
+        val betaNumber: Int? = null,
+    )
 
     private val KO_BUILD = Regex("""-ko\.(\d+)""")
+
+    /** KO: Griffin's own numbering since 2.0.0: "2.0.0-beta.3" is the third beta of 2.0.0. */
+    private val BETA_NUMBER = Regex("""-beta\.(\d+)$""")
 
     private fun parseVersion(raw: String): ParsedVersion {
         val koBuild = KO_BUILD.find(raw)?.groupValues?.get(1)?.toIntOrNull()
         val rest = KO_BUILD.replace(raw, "")
         val dash = rest.indexOf('-')
         val base = if (dash >= 0) rest.substring(0, dash) else rest
-        return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, dash >= 0, koBuild)
+        val beta = BETA_NUMBER.find(raw)?.groupValues?.get(1)?.toIntOrNull()
+        return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, dash >= 0, koBuild, beta)
     }
 
     /**
@@ -480,6 +494,12 @@ object AppUpdateChecker {
         val lb = l.koBuild ?: 0
         val cb = c.koBuild ?: 0
         if (lb != cb) return lb > cb
+        // Two betas of one version: the later beta number.
+        if (l.isPreRelease && c.isPreRelease) {
+            val ln = l.betaNumber ?: 0
+            val cn = c.betaNumber ?: 0
+            if (ln != cn) return ln > cn
+        }
         return c.isPreRelease && !l.isPreRelease
     }
 }

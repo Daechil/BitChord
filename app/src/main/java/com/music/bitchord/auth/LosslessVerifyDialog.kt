@@ -1,6 +1,7 @@
 package com.music.bitchord.auth
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.view.ViewGroup
@@ -38,17 +39,85 @@ import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
 import com.music.bitchord.data.sources.lossless.LosslessProvider
 import com.music.bitchord.data.sources.lossless.ZarzSession
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** The only host whose page may hand over a grant through the bridge. */
 private const val BROKER_HOST = "api.zarz.moe"
 
+/** Toasts why [provider]'s check failed. */
+internal fun toastVerifyFailed(context: Context, provider: LosslessProvider, message: String?) {
+    Toast.makeText(context, "${provider.label}: ${message ?: context.getString(R.string.lossless_verify_failed)}", Toast.LENGTH_LONG).show()
+}
+
+/** Trades [grant] for [provider]'s session, says how it went, then [onDone] either way. */
+internal fun CoroutineScope.exchangeGrant(context: Context, provider: LosslessProvider, grant: String, onDone: () -> Unit) {
+    launch {
+        runCatching { provider.session.completeGrant(grant) }
+            .onSuccess {
+                Toast.makeText(context, context.getString(R.string.lossless_verified_toast, provider.label), Toast.LENGTH_SHORT).show()
+                onDone()
+            }
+            .onFailure {
+                toastVerifyFailed(context, provider, it.message)
+                onDone()
+            }
+    }
+}
+
 /**
- * The broker's one-time check for [provider], in a WebView (ported from GripS).
- * The page ends by redirecting to [ZarzSession.CALLBACK] with a grant, which is
- * caught here before Android tries to open it.
+ * Sets [view] up for the broker's check at [url] (ported from GripS). The page ends
+ * by redirecting to [ZarzSession.CALLBACK] with a grant, which is caught here before
+ * Android tries to open it, and handed to [onGrant] once.
  */
 @SuppressLint("SetJavaScriptEnabled")
+internal fun <V : WebView> V.loadVerification(url: String, onGrant: (String) -> Unit): V = apply {
+    var granted = false
+
+    /** True when [target] is not a web page this WebView should load. */
+    fun intercept(target: String, fromBridge: Boolean): Boolean {
+        if (!fromBridge && (target.startsWith("http://") || target.startsWith("https://"))) return false
+        val grant = ZarzSession.grantFrom(target) ?: target.takeIf { fromBridge && it.startsWith("gr_") }
+        if (grant != null && !granted) {
+            granted = true
+            onGrant(grant)
+        }
+        // Any other non-web scheme (intent:, market:) is not this page's to open.
+        return true
+    }
+
+    settings.javaScriptEnabled = true
+    settings.domStorageEnabled = true
+    settings.allowFileAccess = false
+    settings.allowContentAccess = false
+    settings.userAgentString = browserUserAgent(settings.userAgentString)
+    // The page's first choice: WebView drops its script-started mornye:// redirect,
+    // so it hands the grant to this bridge instead. Heard only while the broker's own
+    // page is showing, so a page the captcha navigates on to can't post one.
+    addJavascriptInterface(
+        object {
+            @JavascriptInterface
+            fun postMessage(message: String) {
+                post {
+                    val host = this@apply.url?.let { Uri.parse(it).host }
+                    if (host.equals(BROKER_HOST, ignoreCase = true)) intercept(message, fromBridge = true)
+                }
+            }
+        },
+        "MornyeGrant",
+    )
+    webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+            intercept(request.url.toString(), fromBridge = false)
+
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (intercept(url, fromBridge = false)) view.stopLoading()
+        }
+    }
+    loadUrl(url)
+}
+
+/** The broker's one-time check for [provider], on screen for the captcha. */
 @Composable
 fun LosslessVerifyDialog(provider: LosslessProvider, onDone: () -> Unit) {
     val context = LocalContext.current
@@ -56,34 +125,13 @@ fun LosslessVerifyDialog(provider: LosslessProvider, onDone: () -> Unit) {
     var url by remember { mutableStateOf<String?>(null) }
     var finishing by remember { mutableStateOf(false) }
 
-    fun fail(message: String?) {
-        Toast.makeText(context, "${provider.label}: ${message ?: context.getString(R.string.lossless_verify_failed)}", Toast.LENGTH_LONG).show()
-        onDone()
-    }
-
     LaunchedEffect(provider) {
         runCatching { provider.session.verificationUrl() }
             .onSuccess { if (it.isEmpty()) onDone() else url = it }
-            .onFailure { fail(it.message) }
-    }
-
-    /** True when [target] is not a web page this WebView should load. */
-    fun intercept(target: String, fromBridge: Boolean): Boolean {
-        if (!fromBridge && (target.startsWith("http://") || target.startsWith("https://"))) return false
-        val grant = ZarzSession.grantFrom(target) ?: target.takeIf { fromBridge && it.startsWith("gr_") }
-        if (grant != null && !finishing) {
-            finishing = true
-            scope.launch {
-                runCatching { provider.session.completeGrant(grant) }
-                    .onSuccess {
-                        Toast.makeText(context, context.getString(R.string.lossless_verified_toast, provider.label), Toast.LENGTH_SHORT).show()
-                        onDone()
-                    }
-                    .onFailure { fail(it.message) }
+            .onFailure {
+                toastVerifyFailed(context, provider, it.message)
+                onDone()
             }
-        }
-        // Any other non-web scheme (intent:, market:) is not this page's to open.
-        return true
     }
 
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -109,36 +157,9 @@ fun LosslessVerifyDialog(provider: LosslessProvider, onDone: () -> Unit) {
                                     ViewGroup.LayoutParams.MATCH_PARENT,
                                     ViewGroup.LayoutParams.MATCH_PARENT,
                                 )
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true
-                                settings.allowFileAccess = false
-                                settings.allowContentAccess = false
-                                settings.userAgentString = browserUserAgent(settings.userAgentString)
-                                // The page's first choice: WebView drops its script-started
-                                // mornye:// redirect, so it hands the grant to this bridge
-                                // instead. Heard only while the broker's own page is showing,
-                                // so a page the captcha navigates on to can't post one.
-                                addJavascriptInterface(
-                                    object {
-                                        @JavascriptInterface
-                                        fun postMessage(message: String) {
-                                            post {
-                                                val host = this@apply.url?.let { Uri.parse(it).host }
-                                                if (host.equals(BROKER_HOST, ignoreCase = true)) intercept(message, fromBridge = true)
-                                            }
-                                        }
-                                    },
-                                    "MornyeGrant",
-                                )
-                                webViewClient = object : WebViewClient() {
-                                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
-                                        intercept(request.url.toString(), fromBridge = false)
-
-                                    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                                        if (intercept(url, fromBridge = false)) view.stopLoading()
-                                    }
-                                }
-                                loadUrl(current)
+                            }.loadVerification(current) { grant ->
+                                finishing = true
+                                scope.exchangeGrant(context, provider, grant, onDone)
                             }
                         },
                         onRelease = { it.destroy() },

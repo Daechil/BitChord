@@ -87,12 +87,16 @@ object ReleaseNotesPages {
         return Notes(intro.toString().trim(), pages)
     }
 
-    private val VERSION_HEADING = Regex("^## v?\\d+\\.\\d+\\S*ko\\.\\d+\\S*\\s*$")
+    /** "## v1.10-ko.78-beta" before 2.0, "## v2.0.0-beta.1" and "## v2.0.0" since; never "## 바뀐 내용". */
+    private val VERSION_HEADING = Regex("^## v?\\d+\\.\\d+\\S*\\s*$")
 
-    /** "1.10-ko.78-beta" → "ko.78 베타", for a page's version label. */
+    /** A page's version label: "1.10-ko.78-beta" → "ko.78 베타", "2.0.0-beta.1" → "2.0.0 베타 1". */
     fun label(version: String): String {
-        val build = Regex("ko\\.(\\d+)").find(version)?.groupValues?.get(1) ?: return version
-        return if (version.endsWith("-beta")) "ko.$build 베타" else "ko.$build"
+        Regex("ko\\.(\\d+)").find(version)?.groupValues?.get(1)?.let { build ->
+            return if (AppUpdateChecker.isBeta(version)) "ko.$build 베타" else "ko.$build"
+        }
+        Regex("^(\\d+(?:\\.\\d+)*)-beta\\.(\\d+)$").find(version)?.let { return "${it.groupValues[1]} 베타 ${it.groupValues[2]}" }
+        return version
     }
 
     /** [text] up to its last "---" line, when what follows is the release footer. */

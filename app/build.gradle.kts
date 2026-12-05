@@ -112,6 +112,12 @@ val arm64Only = providers.gradleProperty("bitchord.arm64Only").orNull == "true"
  * shared with the stable builds, so a later stable build installs over a beta.
  */
 val koBuild = providers.gradleProperty("bitchord.koBuild").orNull?.toIntOrNull()
+/*
+ * KO: since 2.0.0 Griffin numbers its own releases (SemVer): `-Pbitchord.versionName=2.0.0-beta.1`,
+ * taken by the workflow from the newest KO_CHANGELOG entry. It replaces the versionName only; the
+ * versionCode above still counts runs, so every build keeps installing over the last.
+ */
+val koVersionName = providers.gradleProperty("bitchord.versionName").orNull?.trim()?.takeIf { it.isNotEmpty() }
 val koBeta = providers.gradleProperty("bitchord.koChannel").orNull == "beta"
 val updateRepo = providers.gradleProperty("bitchord.updateRepo").orNull?.takeIf { it.isNotBlank() }
     ?: "kushagrasinghx/BitChord"
@@ -140,7 +146,8 @@ android {
         val baseVersionCode = rootProject.extra["bitchordVersionCode"] as Int
         val baseVersionName = rootProject.extra["bitchordVersionName"] as String
         versionCode = if (koBuild != null) baseVersionCode * 1000 + koBuild else baseVersionCode
-        versionName = if (koBuild != null) "$baseVersionName-ko.$koBuild" + (if (koBeta) "-beta" else "") else baseVersionName
+        versionName = koVersionName
+            ?: if (koBuild != null) "$baseVersionName-ko.$koBuild" + (if (koBeta) "-beta" else "") else baseVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -171,6 +178,9 @@ android {
         // own once its builds carry their ko number (see [koBuild]).
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         buildConfigField("boolean", "KO_BETA", koBeta.toString())
+        // Griffin 정보 shows these beside Griffin's own version: "BitChord 1.10.1 기반 · 빌드 130".
+        buildConfigField("String", "UPSTREAM_VERSION_NAME", "\"$baseVersionName\"")
+        buildConfigField("int", "KO_BUILD", (koBuild ?: 0).toString())
     }
 
     splits {

@@ -49,7 +49,7 @@ object WhatsNew {
         }
         // Every release since the one last shown here, so a skipped beta is not lost.
         // Unreachable now: tried again on the next launch.
-        val includeBeta = AppSettings.betaUpdates.value || version.endsWith("-beta")
+        val includeBeta = AppSettings.betaUpdates.value || com.music.bitchord.data.AppUpdateChecker.isBeta(version)
         return AppUpdateChecker.notesSince(AppSettings.whatsNewSeen.value, version, includeBeta)
     }
 

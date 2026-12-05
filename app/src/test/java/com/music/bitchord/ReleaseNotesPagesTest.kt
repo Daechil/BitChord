@@ -83,6 +83,26 @@ class ReleaseNotesPagesTest {
     }
 
     @Test
+    fun `Griffin 2_0 versions are labelled too`() {
+        val combined = """
+            ## v2.0.0-beta.2
+
+            ## 바뀐 내용
+
+            ### 새 것
+            - 가
+
+            ## v2.0.0-beta.1
+
+            ### 고친 것
+            - 나
+        """.trimIndent()
+        assertEquals(listOf("2.0.0 베타 2", "2.0.0 베타 1"), ReleaseNotesPages.split(combined).pages.map { it.version })
+        assertEquals("2.0.0", ReleaseNotesPages.label("2.0.0"))
+        assertEquals("ko.121", ReleaseNotesPages.label("1.10.1-ko.121"))
+    }
+
+    @Test
     fun `a tag in front of a title says what kind of change it is`() {
         val notes = ReleaseNotesPages.split(
             "### [새 기능] 일본어 후리가나\n- 가\n\n### [수정] 꺼지던 문제\n- 나\n\n### [개선] 줄바꿈\n- 다\n\n### 태그 없음\n- 라",

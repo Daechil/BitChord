@@ -12,7 +12,8 @@ import com.music.bitchord.R
 const val UPSTREAM_SOURCE_URL = "https://github.com/kushagrasinghx/BitChord"
 
 /**
- * KO: Settings › 기타 › 그리핀 정보 — this build's version, and the credit the GPL
+ * KO: Settings › 기타 › 그리핀 정보 — this build's version (Griffin's own, the BitChord version
+ * it is built on, the build number), and the credit the GPL
  * asks for: what Griffin is built on, under which licence, and where its source is.
  */
 @Composable
@@ -21,7 +22,12 @@ fun AboutGriffinRow(title: String) {
     com.music.bitchord.ui.screens.SettingsRow(
         icon = com.music.bitchord.ui.icons.SfIcons.Info,
         title = title,
-        subtitle = stringResource(R.string.about_griffin_subtitle, BuildConfig.VERSION_NAME),
+        subtitle = stringResource(
+            R.string.about_griffin_subtitle,
+            BuildConfig.VERSION_NAME,
+            BuildConfig.UPSTREAM_VERSION_NAME,
+            BuildConfig.KO_BUILD,
+        ),
         onClick = {
             runCatching {
                 context.startActivity(

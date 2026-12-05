@@ -67,15 +67,29 @@ jobs:
 
       - name: Version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Upstream's version, read from the one place it is set, then this
-          # run's number: 1.9.1-ko.7. See koBuild in app/build.gradle.kts.
-          BASE=$(sed -n 's/^extra\["bitchordVersionName"\] = "\(.*\)"$/\1/p' build.gradle.kts)
-          if [ -z "$BASE" ]; then echo "::error::bitchordVersionName not found in build.gradle.kts"; exit 1; fi
-          SUFFIX=""
-          CHANNEL="stable"
-          if [ "${{ github.ref_name }}" = "beta" ]; then SUFFIX="-beta"; CHANNEL="beta"; fi
-          VERSION="$BASE-ko.${{ github.run_number }}$SUFFIX"
+          # Griffin's own version (SemVer, since 2.0.0), from the newest KO_CHANGELOG
+          # entry: "## v2.0.0-beta.1 · date" on beta, "## v2.0.0 · date" on main. The run
+          # number stays the build number (versionCode). Checked here, before the build.
+          TAG=$(sed -n 's/^## \(v[0-9][^ ]*\).*$/\1/p' KO_CHANGELOG.md | head -1)
+          VERSION="${TAG#v}"
+          if [ "${{ github.ref_name }}" = "beta" ]; then
+            CHANNEL="beta"
+            PATTERN='^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$'
+          else
+            CHANNEL="stable"
+            PATTERN='^[0-9]+\.[0-9]+\.[0-9]+$'
+          fi
+          if ! echo "$VERSION" | grep -Eq "$PATTERN"; then
+            echo "::error::The newest KO_CHANGELOG entry ($TAG) is not a $CHANNEL version (beta: vX.Y.Z-beta.N, stable: vX.Y.Z)."
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::$TAG is already released: add a KO_CHANGELOG entry for this build."
+            exit 1
+          fi
           echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "apk=Griffin-$VERSION-arm64.apk" >> "$GITHUB_OUTPUT"
@@ -95,6 +109,7 @@ jobs:
           ./gradlew :app:assembleProdRelease -Pbitchord.arm64Only=true \
             -Pbitchord.koBuild=${{ github.run_number }} \
             -Pbitchord.koChannel=${{ steps.version.outputs.channel }} \
+            -Pbitchord.versionName=${{ steps.version.outputs.version }} \
             -Pbitchord.updateRepo=${{ github.repository }} \
             --build-cache \
             --stacktrace
@@ -121,6 +136,7 @@ jobs:
           python3 .github/scripts/ko_release_notes.py build \
             --tag "v${{ steps.version.outputs.version }}" \
             --commit "${{ github.sha }}" \
+            --build "${{ github.run_number }}" \
             --apk "${{ steps.version.outputs.apk }}" \
             --out "$RUNNER_TEMP/release-notes.md"
           # A beta is a pre-release: GitHub's "latest release", which the

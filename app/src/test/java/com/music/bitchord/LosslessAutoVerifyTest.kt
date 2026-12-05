@@ -113,6 +113,11 @@ class LosslessAutoVerifyTest {
             observer.onStart(owner)
             runCurrent()
             assertEquals(listOf(LosslessProvider.Tidal), LosslessAutoVerify.pending.value)
+
+            // The source switched off while its check is open: the check goes.
+            SourceRegistry.configs.value = listOf(SourceConfig(kind = SourceKind.TIDAL, enabled = false))
+            runCurrent()
+            assertEquals(emptyList<LosslessProvider>(), LosslessAutoVerify.pending.value)
             observer.onStop(owner)
             runCurrent()
         } finally {

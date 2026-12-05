@@ -21,6 +21,25 @@ class AppUpdateBetaTest {
     }
 
     @Test
+    fun `Griffin 2_0 numbering - betas by number, and above every ko build`() {
+        assertTrue(AppUpdateChecker.newer("2.0.0-beta.2", "2.0.0-beta.1"))
+        assertTrue(AppUpdateChecker.newer("2.0.0-beta.10", "2.0.0-beta.9"))
+        assertFalse(AppUpdateChecker.newer("2.0.0-beta.1", "2.0.0-beta.2"))
+        assertFalse(AppUpdateChecker.newer("2.0.0-beta.2", "2.0.0-beta.2"))
+        assertTrue(AppUpdateChecker.newer("2.0.0", "2.0.0-beta.9"))
+        assertFalse(AppUpdateChecker.newer("2.0.0-beta.3", "2.0.0"))
+        assertTrue(AppUpdateChecker.newer("2.0.1-beta.1", "2.0.0"))
+        // The step from the old numbering, on both channels.
+        assertTrue(AppUpdateChecker.newer("2.0.0-beta.1", "1.10.1-ko.121"))
+        assertTrue(AppUpdateChecker.newer("2.0.0-beta.1", "1.10.1-ko.120-beta"))
+        assertTrue(AppUpdateChecker.newer("2.0.0", "1.10.1-ko.121"))
+        assertTrue(AppUpdateChecker.isBeta("2.0.0-beta.1"))
+        assertTrue(AppUpdateChecker.isBeta("1.10.1-ko.120-beta"))
+        assertFalse(AppUpdateChecker.isBeta("2.0.0"))
+        assertFalse(AppUpdateChecker.isBeta("1.10.1-ko.121"))
+    }
+
+    @Test
     fun `the newest of the recent releases is picked, drafts left out`() {
         val releases = Json.parseToJsonElement(
             """[

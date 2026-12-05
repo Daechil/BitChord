@@ -1,11 +1,11 @@
 # Griffin — working notes
 
 An unofficial Korean fork of BitChord (upstream 1.10.1), shipped as **Griffin** (formerly BitChord KO).
-Work happens on `ko-1.10`. Package (`com.music.bitchord.ko`) and code namespaces stay as they were.
+Work happens on `ko-1.10.1`. Package (`com.music.bitchord.ko`) and code namespaces stay as they were.
 
 ## Talking with the owner
 - Reply in Korean, 해요체. Plans are welcome before larger work.
-- **Never build without an explicit "빌드해".** A beta build is a push of `ko-1.10` to `beta`;
+- **Never build without an explicit "빌드해".** A beta build is a push of `ko-1.10.1` to `beta`;
   after a build finishes, report and ask before the next step.
 - New features go to beta first (A안). `main` is stable: push only a README-only commit there
   (a code change on `main` starts a stable build).

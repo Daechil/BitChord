@@ -339,12 +339,6 @@ fun SourcesScreen(
                 BluetoothCodecPermissionRow()
             }
 
-            // KO: whether an ended Tidal/Qobuz session opens its check by itself.
-            if (configs.any { it.kind.isLossless }) {
-                RowDivider()
-                LosslessAutoVerifyRow()
-            }
-
             RowDivider()
             AddSourceRow(
                 onClick = { onEditSource(SourceConfig(kind = SourceKind.ADDON)) },
@@ -1168,18 +1162,5 @@ internal fun SourceEditorAlert(
         userAgentValue = userAgent,
         onUserAgentChange = { userAgent = it; status = null },
         onDismiss = onDismiss,
-    )
-}
-
-/** KO: the switch for [LosslessAutoVerify]. */
-@Composable
-private fun LosslessAutoVerifyRow() {
-    val on by LosslessAutoVerify.enabled.collectAsStateWithLifecycle()
-    SettingsRow(
-        icon = SfIcons.GraphicEq,
-        title = stringResource(R.string.lossless_auto_verify),
-        subtitle = stringResource(if (on) R.string.lossless_auto_verify_on else R.string.lossless_auto_verify_off),
-        trailing = { IosSwitch(checked = on, onCheckedChange = LosslessAutoVerify::setEnabled) },
-        onClick = { LosslessAutoVerify.setEnabled(!on) },
     )
 }

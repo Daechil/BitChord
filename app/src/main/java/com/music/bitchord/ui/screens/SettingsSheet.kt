@@ -173,6 +173,7 @@ import com.music.bitchord.data.settings.AutomixPerformanceMode
 import com.music.bitchord.playback.smart.AutomixModels
 import com.music.bitchord.R
 import com.music.bitchord.data.sources.DeviceCodecs
+import com.music.bitchord.data.sources.LosslessAutoVerify
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.ThemeMode
@@ -1080,7 +1081,7 @@ fun SettingsScreen(
             }
         }
 
-        // KO: 무손실 재생 — Tidal/Qobuz read-ahead and wait-for-lossless.
+        // KO: 무손실 재생 — Tidal/Qobuz auto verify, read-ahead and wait-for-lossless.
         if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.ko_group_lossless_playback),
@@ -3375,9 +3376,23 @@ private class SettingsSearch(
     }
 }
 
-/** KO: 무손실 재생 (see [com.music.bitchord.playback.ReadAhead]). Taps step through the choices. */
+/**
+ * KO: 무손실 재생 — auto verify ([LosslessAutoVerify]) and read-ahead / wait
+ * ([com.music.bitchord.playback.ReadAhead]). Taps step through the choices.
+ */
 @Composable
 private fun SettingsGroupScope.losslessPlaybackRows() {
+    val on by LosslessAutoVerify.enabled.collectAsStateWithLifecycle()
+    val verifyTitle = stringResource(R.string.lossless_auto_verify)
+    row(verifyTitle, "lossless", "flac", "tidal", "qobuz", "verify", "무손실", "인증") {
+        SettingsRow(
+            icon = SfIcons.GraphicEq,
+            title = verifyTitle,
+            subtitle = stringResource(if (on) R.string.lossless_auto_verify_on else R.string.lossless_auto_verify_off),
+            trailing = { IosSwitch(checked = on, onCheckedChange = LosslessAutoVerify::setEnabled) },
+            onClick = { LosslessAutoVerify.setEnabled(!on) },
+        )
+    }
     val ahead by AppSettings.losslessReadAhead.collectAsStateWithLifecycle()
     val whenBuffered by AppSettings.losslessReadAheadWhenBuffered.collectAsStateWithLifecycle()
     val meteredOne by AppSettings.losslessReadAheadMeteredOne.collectAsStateWithLifecycle()

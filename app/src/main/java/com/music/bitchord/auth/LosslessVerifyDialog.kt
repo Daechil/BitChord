@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
 import com.music.bitchord.data.sources.lossless.LosslessProvider
 import com.music.bitchord.data.sources.lossless.ZarzSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -59,6 +60,7 @@ internal fun CoroutineScope.exchangeGrant(context: Context, provider: LosslessPr
                 onDone()
             }
             .onFailure {
+                if (it is CancellationException) throw it // closed meanwhile: nothing to say
                 toastVerifyFailed(context, provider, it.message)
                 onDone()
             }
@@ -129,6 +131,7 @@ fun LosslessVerifyDialog(provider: LosslessProvider, onDone: () -> Unit) {
         runCatching { provider.session.verificationUrl() }
             .onSuccess { if (it.isEmpty()) onDone() else url = it }
             .onFailure {
+                if (it is CancellationException) throw it
                 toastVerifyFailed(context, provider, it.message)
                 onDone()
             }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,7 +25,9 @@ import com.music.bitchord.R
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.sources.LosslessAutoVerify
 import com.music.bitchord.data.sources.lossless.LosslessProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import java.util.concurrent.atomic.AtomicReference
 
 /** How long the check may try without a person before it is shown. */
 private const val SILENT_MS = 12_000L
@@ -66,8 +69,8 @@ private class UnseenWebView(context: Context) : WebView(context) {
 /**
  * [provider]'s check without a page: the broker may grant a session outright, or its
  * challenge may pass by itself in an unseen, screen-sized WebView. [onNeedsPerson]
- * after [SILENT_MS]; [onDone] once it passed, failed, or the app went to the background
- * (it is asked again the next time the app opens).
+ * after [SILENT_MS]; [onDone] once it passed or failed. With the app in the background
+ * it stops at once, and starts over when the app is back.
  */
 @Composable
 private fun SilentLosslessVerify(provider: LosslessProvider, onDone: () -> Unit, onNeedsPerson: () -> Unit) {
@@ -76,13 +79,33 @@ private fun SilentLosslessVerify(provider: LosslessProvider, onDone: () -> Unit,
     val scope = rememberCoroutineScope()
     var url by remember { mutableStateOf<String?>(null) }
     var exchanging by remember { mutableStateOf(false) }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        TrackLog.d(TAG, "Auto verify ${provider.label}: stopped, app in the background")
-        onDone()
+    var stopped by remember { mutableStateOf(false) }
+    var tries by remember { mutableIntStateOf(0) }
+    val unseen = remember { AtomicReference<WebView?>(null) }
+    fun drop() {
+        unseen.getAndSet(null)?.let {
+            root?.removeView(it)
+            it.destroy()
+        }
     }
 
-    LaunchedEffect(provider) {
+    // Done here, not by leaving the composition: nothing recomposes while the app is stopped.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (!exchanging) {
+            TrackLog.d(TAG, "Auto verify ${provider.label}: stopped, app in the background")
+            stopped = true
+            drop()
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (stopped) {
+            stopped = false
+            url = null
+            tries++
+        }
+    }
+
+    LaunchedEffect(provider, tries) {
         runCatching { provider.session.verificationUrl() }
             .onSuccess {
                 if (it.isNotEmpty()) {
@@ -94,6 +117,7 @@ private fun SilentLosslessVerify(provider: LosslessProvider, onDone: () -> Unit,
                 }
             }
             .onFailure {
+                if (it is CancellationException) throw it
                 TrackLog.d(TAG, "Auto verify ${provider.label}: bootstrap failed")
                 toastVerifyFailed(context, provider, it.message)
                 onDone()
@@ -105,21 +129,19 @@ private fun SilentLosslessVerify(provider: LosslessProvider, onDone: () -> Unit,
         LaunchedEffect(Unit) { onNeedsPerson() }
         return
     }
-    DisposableEffect(current) {
+    DisposableEffect(current, tries) {
         val view = UnseenWebView(context).loadVerification(current) { grant ->
             TrackLog.d(TAG, "Auto verify ${provider.label}: passed without a person")
             exchanging = true
             scope.exchangeGrant(context, provider, grant, onDone)
         }
         root.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        onDispose {
-            root.removeView(view)
-            view.destroy()
-        }
+        unseen.set(view)
+        onDispose { drop() }
     }
-    LaunchedEffect(current) {
+    LaunchedEffect(current, tries) {
         delay(SILENT_MS)
-        if (!exchanging) {
+        if (!exchanging && !stopped) {
             TrackLog.d(TAG, "Auto verify ${provider.label}: needs a person")
             onNeedsPerson()
         }

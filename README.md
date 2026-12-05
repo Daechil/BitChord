@@ -6,16 +6,18 @@
 
 # Griffin
 
-### Claude AI로 가사를 번역하는 한국어 음악 앱 — BitChord 기반
+### Claude AI 가사 번역 · Tidal·Qobuz 무손실 재생 — 한국어 음악 앱
+
+YouTube Music을 바탕으로, 가사를 자연스럽게 번역하고 FLAC으로 들을 수 있어요.
 
 <br/>
 
 [![Latest release](https://img.shields.io/github/v/release/Daechil/Griffin?style=for-the-badge&labelColor=0d1117&label=release)](https://github.com/Daechil/Griffin/releases/latest)
-[![Beta](https://img.shields.io/github/v/release/Daechil/Griffin?include_prereleases&filter=*-beta&style=for-the-badge&labelColor=0d1117&label=beta&color=orange)](https://github.com/Daechil/Griffin/releases)
+[![Beta](https://img.shields.io/github/v/release/Daechil/Griffin?include_prereleases&filter=*-beta*&style=for-the-badge&labelColor=0d1117&label=beta&color=orange)](https://github.com/Daechil/Griffin/releases)
 [![Based on](https://img.shields.io/badge/based%20on-BitChord%201.10.1-6e40c9?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord)
 [![License](https://img.shields.io/badge/license-GPLv3-blue?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
-[**설치**](#설치) · [**최근 업데이트**](#최근-업데이트) · [**기능 한눈에**](#기능-한눈에) · [**자세한 기능**](#자세한-기능) · [**Claude 설정과 요금**](#claude-설정과-요금) · [**직접 빌드**](#직접-빌드하기) · [**English**](#english)
+[**⬇ 다운로드**](https://github.com/Daechil/Griffin/releases/latest) · [**설치**](#설치) · [**최근 업데이트**](#최근-업데이트) · [**기능 한눈에**](#기능-한눈에) · [**자세한 기능**](#자세한-기능) · [**Claude 설정과 요금**](#claude-설정과-요금) · [**직접 빌드**](#직접-빌드하기) · [**English**](#english)
 
 </div>
 
@@ -35,14 +37,14 @@
 | 지원 기기 | **arm64 휴대폰만** 지원해요. 요즘 안드로이드 폰은 거의 다 arm64예요. TV·워치·32비트 기기용 빌드는 없어요. |
 | 공식 앱과 따로 | 패키지 이름이 `com.music.bitchord.ko`라서 공식 BitChord와 **따로 설치돼요**. 로그인·설정·다운로드도 따로 관리돼요. |
 | 업데이트 | 앱이 **이 저장소의 Releases**에서 새 버전을 확인해요. 설정 › 앱 정보·업데이트 › **업데이트 확인**으로 바로 확인할 수도 있어요. |
-| 버전 표기 | `1.10.1-ko.N` 형식이에요. 앞의 `1.10.1`은 바탕이 된 원본 버전이고, `N`은 이 포크의 빌드 번호예요. |
+| 버전 표기 | 2.0.0부터 Griffin만의 버전(`주.부.수`, 예: `2.1.0`)을 써요. 바탕이 된 BitChord 버전과 빌드 번호는 설정 › 기타 › **Griffin 정보**에 나와요. 그 전 버전은 `1.10.1-ko.N` 형식이었어요. |
 | 바뀐 내용 | 각 릴리스 설명과 [KO_CHANGELOG.md](KO_CHANGELOG.md)에 적혀 있어요. |
 
 ### 정식 버전과 베타 버전
 
 | | 정식 | 베타 |
 |---|---|---|
-| 버전 이름 | `1.10-ko.103` | `1.10.1-ko.104-beta` |
+| 버전 이름 | `2.0.0` | `2.1.0-beta.1` |
 | GitHub | Latest 릴리스 | Pre-release |
 | 받는 방법 | 기본 | 설정 › 앱 정보·업데이트 › **베타 버전 받기** 켜기 |
 
@@ -58,23 +60,20 @@
 ## 최근 업데이트
 
 > [!TIP]
-> 정식 **1.10-ko.103**까지 들어간 내용이에요. 자세한 내용은 [Releases](https://github.com/Daechil/Griffin/releases)와 [KO_CHANGELOG.md](KO_CHANGELOG.md)에 있어요.
+> 정식 **2.0.0**과 베타 **2.1.0-beta.1**까지의 내용이에요. 자세한 내용은 [Releases](https://github.com/Daechil/Griffin/releases)와 [KO_CHANGELOG.md](KO_CHANGELOG.md)에 있어요.
 
 | | 새로 생긴 것 |
 |---|---|
-| **Spotify 곡 찾기** | Spotify 재생목록 곡을 YouTube Music에서 찾을 때 다른 가수의 커버나 다른 버전 대신 **원곡**을 찾아요. 영어 제목·로마자 가수 이름으로 적힌 곡도 앨범과 곡 길이로 찾아요. 시험한 25곡에서 엉뚱한 곡이 5곡 → 0곡. |
-| **YouTube Music으로 저장** | 보고 있는 Spotify 재생목록을 YouTube Music 재생목록으로 저장해요. 다시 저장하면 새로 추가된 곡만 넣어요. |
-| **미리 듣고 직접 고르기** | 못 찾은 곡은 이유가 보이고, 후보를 미리 들어 본 뒤 직접 골라 넣어요. |
-| **일본어 후리가나** | 일본어 곡에서 ふ 버튼을 누르면 한자 위에 읽는 법을 작게 달아요. 한글로 달 수도 있어요. |
-| **새 곡 위주 라디오** | 라디오·자동 재생에서 최근 7·30·90일 안에 들은 곡을 뒤로 미루거나 빼요. |
-| **블루투스 가사** | 차량·스피커 화면의 곡 제목 자리에 지금 부르는 가사 줄을 띄워요. |
-| **업데이트 소식** | 업데이트한 뒤 바뀐 점을 큰 화면으로 보여 줘요. 새 기능·개선·수정으로 나눠 색으로 표시해요. |
-| **처음 사용 안내** | 처음 설치하면 놓치기 쉬운 기능과 위치를 쪽마다 알려 줘요. 설정 › 앱 정보·업데이트에서 다시 볼 수 있어요. |
-| **한국 서버 함께 듣기** | 함께 듣기가 서울에 있는 한국어판 전용 서버로 연결돼요. 연결이 빨라졌어요. |
-| **자동 번역 (Claude)** | 가사 번역을 켜 둔 채 다음 곡으로 넘어가면 Claude가 알아서 번역해요. 같은 언어인 곡은 건너뛰어요. 처음에는 꺼져 있어요. |
-| **가사 더 잘 찾기** | 가수 이름이 "노래"나 날짜로 잘못 읽혀 가사를 못 찾던 문제를 고쳤어요. 한국 노래는 영어 이름으로도 찾고, 음절 단위 가사 우선을 켜면 글자가 노래에 맞춰 차오르는 가사를 더 많이 찾아요. |
-| **알기 쉬운 안내** | Claude 키가 거부되거나 Spotify를 불러오지 못하면 이유와 할 일을 쉬운 말로 알려 줘요. 플레이어 버튼은 저절로 숨지 않아요. |
-| **쓰기 편하게** | 한국어 말투 통일과 단어 단위 줄바꿈, 설정 바로가기와 "자세히", 가사 버튼 첫 사용 안내. |
+| 🎧 **Tidal·Qobuz 무손실** | 소스 화면에서 켜고 한 번 인증하면 무손실 FLAC으로 찾아서 재생해요. Qobuz는 하이레조도 돼요. 인증은 끝나기 전에 알아서 연장해요. |
+| ✅ **조용한 자동 인증** | 인증이 끝나면 화면 없이 먼저 다시 인증해 보고, 확인(캡차)이 꼭 필요할 때만 인증 화면을 열어요. |
+| ⏭ **다음 곡도 처음부터 FLAC** | 지금 곡이 나오는 동안 다음 곡의 무손실 음원을 미리 받아 둬서, 곡 중간에 음질이 바뀌며 끊기는 일이 줄어요. |
+| 🧪 **무손실 재생 설정** (베타) | 미리 받을 곡 수(최대 3곡)와 시점, 모바일 데이터 제한, 무손실 기다리기를 고를 수 있어요. 미리 받은 곡은 대기열에 **FLAC** 표시가 붙어요. |
+| 🏠 **홈 화면 섹션 편집** | 홈 섹션을 켜고 끄고 순서를 바꿔요. 내 플레이리스트를 고정하고, 팟캐스트도 볼 수 있어요. |
+| 🌍 **나라별 차트** | 둘러보기에서 60여 나라의 YouTube Music 차트를 봐요. 초성(ㅁㄱ → 미국)으로도 찾아요. |
+| 👥 **공동 작업 재생목록** | 곡마다 추가한 사람이 보이고, ▲/▼ 투표와 투표순 정렬을 할 수 있어요. |
+| 🎶 **함께 듣기 Griffin 서버** | 서울의 Griffin 전용 서버로 연결돼서 더 빨라요. 초대 링크를 누르면 바로 방에 들어가요. |
+| ⚙️ **설정 정리** | 설정을 기능별로 나눴고, Griffin에만 있는 설정에는 **Griffin** 표시가 붙어요. |
+| 🔢 **새 버전 번호** | 2.0.0부터 Griffin만의 버전 번호를 써요. 이전 버전에서도 그대로 업데이트돼요. |
 
 ---
 
@@ -84,6 +83,7 @@
 
 | 분야 | 기능 |
 |---|---|
+| 🎧 **무손실 재생** | Tidal·Qobuz FLAC(Qobuz 하이레조), 자동 인증·연장, 다음 곡 미리 받기, 무손실 기다리기 |
 | 🌐 **가사 번역** | Claude 번역(Haiku / Sonnet), 말투·방식 선택, 번역 지시문, 번역 보기 유지 |
 | 🔤 **발음 표기** | 무료 한글 발음, Claude 발음, 발음과 번역 함께 보기, 일본어 후리가나 |
 | 📖 **노래 이해** | 노래 해석, 곡 배경 웹 검색(나무위키·위키백과·VocaDB), 한국 제목 그대로 옮기기 |
@@ -92,6 +92,7 @@
 | 🗂 **번역 저장** | 영구 보관함, 번역 상태 보기, 번역 저장소, 백업·복원(zip) |
 | 🎵 **다음 곡 목록** | 겹친 곡 정리(수동·자동), 같은 곡으로 묶기, 라디오 중복 거르기, 새 곡 위주 라디오, Spotify 곡 Claude로 찾기 |
 | 🔎 **가사 찾기** | 원제 찾기, 엉뚱한 가사 막기, 업로드마다 다른 길이 맞추기 |
+| 🏠 **둘러보기·함께** | 홈 섹션 편집, 나라별 차트, 팟캐스트, 공동 작업 재생목록 투표, Griffin 함께 듣기 서버 |
 | 📱 **화면** | 플로팅 가사, 잠금화면 가사, 블루투스(차량) 가사, 음파 모양 재생 막대 |
 | 🛠 **그 밖에** | 이어폰 연결 시 이어서 재생, 업데이트 확인·업데이트 소식, 베타 받기, 재생 멈춤 안내, 비정상 종료 기록 |
 
@@ -102,6 +103,28 @@
 ## 자세한 기능
 
 <details open>
+<summary><b>🎧 Tidal·Qobuz 무손실 재생</b></summary>
+
+<br/>
+
+- **켜는 방법**: 설정 › 소스에서 **Tidal**이나 **Qobuz**를 켜요. 인증 창이 열리면 확인(캡차)을 한 번 마쳐요.
+- **음질**: 같은 곡을 찾아 무손실 FLAC으로 재생해요. Qobuz는 하이레조(24비트)도 돼요. 찾지 못한 곡은 YouTube Music으로 재생해요.
+- **인증 연장**: 인증이 끝나기 1시간 전에 앱이 알아서 연장해요. 휴대폰을 다시 켠 뒤에도 돼요. 연장하지 못하면 알림으로 알려 줘요.
+- **만료되면 자동으로 다시 인증**: 켜 두면 인증이 끝나도 소스가 꺼지지 않아요.
+  - 먼저 화면 없이 다시 인증해 보고, 바로 통과되면 짧은 알림만 떠요.
+  - 확인(캡차)이 필요하면 앱을 열 때 인증 화면이 열려요. 백그라운드에서 듣는 중이면 알림이 와요(베타).
+- **다음 곡 미리 받기**: 지금 곡이 나오는 동안 다음 곡의 FLAC을 미리 찾아 받아 둬요. 그래서 다음 곡은 처음부터 무손실로 나와요.
+- **무손실 재생 설정** (베타, 설정 › 소스)
+  - 미리 받을 곡 수: 끄기 / 1 / 2 / 3곡
+  - 시작 시점: 지금 곡과 같이 / 지금 곡을 다 받은 뒤
+  - 모바일 데이터에서는 1곡만 (FLAC은 곡당 수십 MB예요)
+  - 무손실 기다리기: 미리 받지 못한 곡이 무손실을 최대 3·5·10초 기다렸다가 시작해요.
+  - 곡을 빨리 넘길 때는 버려질 파일을 받지 않도록 잠깐 덜 받아요.
+- 인증 정보는 암호화해서 이 기기에만 저장하고, 백업에는 넣지 않아요.
+
+</details>
+
+<details>
 <summary><b>🌐 Claude AI 가사 번역</b></summary>
 
 <br/>
@@ -364,10 +387,10 @@ GitHub Actions의 **`Korean build (arm64)`** 워크플로가 빌드하고 릴리
 
 | 브랜치 | 만들어지는 것 |
 |---|---|
-| `main`에 푸시 | 정식 릴리스 `v1.10.1-ko.<빌드 번호>` |
-| `beta`에 푸시 | 베타 릴리스 `v1.10.1-ko.<빌드 번호>-beta` (Pre-release) |
+| `main`에 푸시 | 정식 릴리스 `v<주.부.수>` (예: `v2.0.0`) |
+| `beta`에 푸시 | 베타 릴리스 `v<주.부.수>-beta.<N>` (Pre-release) |
 
-릴리스 설명은 [KO_CHANGELOG.md](KO_CHANGELOG.md)에서 그 버전의 항목을 가져와요. `.md` 파일만 바꾼 푸시에서는 앱을 빌드하지 않아요.
+버전은 [KO_CHANGELOG.md](KO_CHANGELOG.md) 맨 위 항목의 제목에서 가져오고, 릴리스 설명도 그 항목을 써요. 워크플로 실행 번호는 빌드 번호가 돼요. `.md` 파일만 바꾼 푸시에서는 앱을 빌드하지 않아요.
 
 포크해서 직접 빌드하려면 이렇게 해요.
 
@@ -415,10 +438,12 @@ GitHub Actions의 **`Korean build (arm64)`** 워크플로가 빌드하고 릴리
 **Griffin** (formerly BitChord KO) is an unofficial personal fork of [BitChord](https://github.com/kushagrasinghx/BitChord) **1.10.1** for Korean listeners.
 It installs **alongside** the official app (package `com.music.bitchord.ko`). It ships **arm64 phone APKs only** from [Releases](https://github.com/Daechil/Griffin/releases/latest), and it updates itself from this repository.
 
-Stable builds are `1.10.1-ko.N`. Beta builds are `1.10.1-ko.N-beta`, published as GitHub pre-releases and offered only when **Settings › About and updates › Get beta versions** is on.
+Since 2.0.0 Griffin has its own version numbers: stable builds are `X.Y.Z` (e.g. `2.0.0`), beta builds `X.Y.Z-beta.N`, published as GitHub pre-releases and offered only when **Settings › About and updates › Get beta versions** is on.
 
 Additions sit with the settings they belong to (Playback, Lyrics, Claude translation, Player, Home), each marked with a **Griffin** tag; search Settings for "Griffin" to list them:
 
+- **Lossless playback from Tidal and Qobuz** (FLAC, Qobuz hi-res) after a one-time check, renewed automatically. The next track's lossless copy is read ahead so it starts lossless; read-ahead depth, timing and a wait-for-lossless option are in the beta.
+- **Home section editor**, **country charts**, podcasts, **collaborative playlist votes** and a Seoul **Listen Together** server.
 - **Claude lyric translation** with your own Anthropic API key, using Haiku 5.5 or Sonnet 5.5.
   - You choose the speech level and style, and can add your own instructions.
   - If Haiku declines a song, it retries once with Sonnet and falls back to Google Translate.
@@ -432,6 +457,6 @@ Additions sit with the settings they belong to (Playback, Lyrics, Claude transla
   - An optional auto mode cleans radio additions, and you can link songs as "same song" by hand.
 - **Lyrics lookup**: original-title lookup for songs written in Hangul, and stricter matching against wrong lyrics.
 - **Floating lyrics**, **lock-screen lyrics**, a waveform seek bar, resume when headphones connect, an update check, a beta channel and crash and stall notices.
-- New in beta: **Spotify tracks matched by Claude** to the same recording on YouTube Music (no more covers by others), **Japanese furigana**, **fresh-first radio**, **lyrics on Bluetooth car displays**, and paged release notes shown once after each update.
+- Also: **Spotify tracks matched by Claude** to the same recording on YouTube Music (no more covers by others), **Japanese furigana**, **fresh-first radio**, **lyrics on Bluetooth car displays**, and paged release notes shown once after each update.
 
 The API key is stored encrypted on the device only. It is never included in exports, translation backups, Android backup or Google Drive backup. Claude charges go to your own Anthropic account. Licensed under GPLv3, like upstream.

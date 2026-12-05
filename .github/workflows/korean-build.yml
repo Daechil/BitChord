@@ -93,9 +93,6 @@ jobs:
           echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "apk=Griffin-$VERSION-arm64.apk" >> "$GITHUB_OUTPUT"
-          # The same APK under the name builds before Griffin look for
-          # (UPDATE_APK_PREFIX "BitChord-KO-"), so they still update to it.
-          echo "legacy_apk=BitChord-KO-$VERSION-arm64.apk" >> "$GITHUB_OUTPUT"
           echo "Building $VERSION"
 
       - name: Build
@@ -119,7 +116,6 @@ jobs:
           APK=$(ls app/build/outputs/apk/prod/release/*.apk | head -1)
           mkdir -p out
           cp "$APK" "out/${{ steps.version.outputs.apk }}"
-          cp "$APK" "out/${{ steps.version.outputs.legacy_apk }}"
           ls -la out
 
       - name: Upload artifact
@@ -149,7 +145,6 @@ jobs:
             TITLE="Griffin ${{ steps.version.outputs.version }}"
           fi
           gh release create "v${{ steps.version.outputs.version }}" "out/${{ steps.version.outputs.apk }}" \
-            "out/${{ steps.version.outputs.legacy_apk }}" \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "$TITLE" \

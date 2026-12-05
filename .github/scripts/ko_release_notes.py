@@ -74,8 +74,9 @@ def with_unreleased(tag, notes, repo=()):
     return notes.strip() + "\n\n" + "\n\n".join(folded)
 
 
-def body(tag, notes, commit, apk, build=""):
-    """[build] is the run number; tags before 2.0.0 carry it themselves (ko.N)."""
+def body(tag, notes, commit, apk, build="", copy=False):
+    """[build] is the run number; tags before 2.0.0 carry it themselves (ko.N).
+    [copy]: the release also carries a BitChord-KO copy (builds up to 2.0.0-beta.1)."""
     version = tag[1:] if tag.startswith("v") else tag
     in_tag = re.search(r"ko[.-](\d+)(?:-beta)?$", tag)
     build = in_tag.group(1) if in_tag else str(build or "")
@@ -89,7 +90,7 @@ def body(tag, notes, commit, apk, build=""):
         facts.append("커밋 " + commit[:7])
     install = (
         "설치: 휴대폰에서 아래 **Assets**의 `%s`를 받아서 열어 주세요." % apk
-        + (" 같이 있는 `BitChord-KO-…` 파일은 같은 앱이에요(이전 버전의 업데이트용)." if apk.startswith("Griffin-") else "")
+        + (" 같이 있는 `BitChord-KO-…` 파일은 같은 앱이에요(이전 버전의 업데이트용)." if copy else "")
         if apk
         else "설치: 휴대폰에서 아래 **Assets**의 APK를 받아서 열어 주세요."
     )
@@ -137,12 +138,13 @@ def sync(args):
             continue
         release = json.loads(seen.stdout)
         apks = [a["name"] for a in release.get("assets", []) if a["name"].endswith(".apk")]
-        # Griffin releases also carry a BitChord-KO copy for older builds; name Griffin's.
+        # Releases up to 2.0.0-beta.1 also carry a BitChord-KO copy for older builds; name Griffin's.
         apk = next((n for n in apks if n.startswith("Griffin-")), apks[0] if apks else None)
         # A 2.0.0+ tag has no build number in it: keep the one the build wrote.
         written = re.search(r"· 빌드 (\d+)\b", release.get("body") or "")
+        copy = apk is not None and apk.startswith("Griffin-") and any(n.startswith("BitChord-KO-") for n in apks)
         wanted = body(tag, with_unreleased(tag, notes, repo), release.get("targetCommitish"), apk,
-                      written.group(1) if written else "")
+                      written.group(1) if written else "", copy)
         if (release.get("body") or "").strip() == wanted.strip():
             print("%s: already up to date" % tag)
             continue

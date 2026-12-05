@@ -37,7 +37,8 @@ Work happens on `ko-1.10.1`. Package (`com.music.bitchord.ko`) and code namespac
   about upstream's own things (official server, watch app, testers) keep "BitChord".
 - The mark is drawn by `tools/griffin_icon.py` (`--raster` for legacy webps); icon-picker variants by
   `tools/griffin_icon_variants.py` from upstream's art. Don't hand-edit those outputs.
-- Releases carry `Griffin-<ver>-arm64.apk` plus a `BitChord-KO-…` copy that pre-Griffin builds update from.
+- Releases carry `Griffin-<ver>-arm64.apk`. Up to 2.0.0-beta.1 they also carried a `BitChord-KO-…` copy for
+  pre-Griffin builds; dropped on the owner's call, so a pre-Griffin install no longer sees updates.
 
 ## Code
 - `BitChordApp` in `MainActivity.kt` is at the JVM method-size limit: even inline list helpers

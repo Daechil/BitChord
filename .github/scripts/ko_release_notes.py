@@ -76,7 +76,7 @@ def with_unreleased(tag, notes, repo=()):
 
 def body(tag, notes, commit, apk, build="", copy=False):
     """[build] is the run number; tags before 2.0.0 carry it themselves (ko.N).
-    [copy]: the release also carries a BitChord-KO copy (builds up to 2.0.0-beta.1)."""
+    [copy]: the release also carries a BitChord-KO copy (releases up to 2.0.0)."""
     version = tag[1:] if tag.startswith("v") else tag
     in_tag = re.search(r"ko[.-](\d+)(?:-beta)?$", tag)
     build = in_tag.group(1) if in_tag else str(build or "")
@@ -124,7 +124,7 @@ def build(args):
     else:
         notes = with_unreleased(args.tag, notes)
     with open(args.out, "w", encoding="utf-8") as out:
-        out.write(body(args.tag, notes, args.commit, args.apk, args.build))
+        out.write(body(args.tag, notes, args.commit, args.apk, args.build, args.copy))
     print("wrote notes for %s to %s" % (args.tag, args.out))
 
 
@@ -138,7 +138,7 @@ def sync(args):
             continue
         release = json.loads(seen.stdout)
         apks = [a["name"] for a in release.get("assets", []) if a["name"].endswith(".apk")]
-        # Releases up to 2.0.0-beta.1 also carry a BitChord-KO copy for older builds; name Griffin's.
+        # Releases up to 2.0.0 also carry a BitChord-KO copy for older builds; name Griffin's.
         apk = next((n for n in apks if n.startswith("Griffin-")), apks[0] if apks else None)
         # A 2.0.0+ tag has no build number in it: keep the one the build wrote.
         written = re.search(r"· 빌드 (\d+)\b", release.get("body") or "")
@@ -169,6 +169,7 @@ def main():
     one.add_argument("--commit", default="")
     one.add_argument("--apk", default="")
     one.add_argument("--build", default="")
+    one.add_argument("--copy", action="store_true", help="the release also carries a BitChord-KO copy")
     one.add_argument("--out", required=True)
     one.set_defaults(run=build)
     every = commands.add_parser("sync")

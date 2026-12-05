@@ -1080,6 +1080,15 @@ fun SettingsScreen(
             }
         }
 
+        // KO: 무손실 재생 — Tidal/Qobuz read-ahead and wait-for-lossless.
+        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.ko_group_lossless_playback),
+            headerInPage = true,
+        ) {
+            griffin { losslessPlaybackRows() }
+        }
+
         if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.ko_group_playback_behavior),
@@ -3363,6 +3372,65 @@ private class SettingsSearch(
             keywords.any { it?.contains(needle, ignoreCase = true) == true }
         if (hit) anyMatch = true
         return hit
+    }
+}
+
+/** KO: 무손실 재생 (see [com.music.bitchord.playback.ReadAhead]). Taps step through the choices. */
+@Composable
+private fun SettingsGroupScope.losslessPlaybackRows() {
+    val ahead by AppSettings.losslessReadAhead.collectAsStateWithLifecycle()
+    val whenBuffered by AppSettings.losslessReadAheadWhenBuffered.collectAsStateWithLifecycle()
+    val meteredOne by AppSettings.losslessReadAheadMeteredOne.collectAsStateWithLifecycle()
+    val wait by AppSettings.losslessWaitSeconds.collectAsStateWithLifecycle()
+    val off = stringResource(R.string.lossless_off_short)
+    val aheadTitle = stringResource(R.string.lossless_read_ahead)
+    val aheadValue = if (ahead == 0) off else stringResource(R.string.lossless_tracks, ahead)
+    val aheadSubtitle = if (ahead == 0) stringResource(R.string.lossless_read_ahead_off) else stringResource(R.string.lossless_read_ahead_on, ahead)
+    row(aheadTitle, "lossless", "flac", "tidal", "qobuz", "read ahead", "무손실", "미리") {
+        SettingsRow(
+            icon = SfIcons.GraphicEq,
+            title = aheadTitle,
+            subtitle = aheadSubtitle,
+            trailing = { Text(aheadValue, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            onClick = { AppSettings.setLosslessReadAhead((ahead + 1) % (com.music.bitchord.playback.ReadAhead.MAX + 1)) },
+        )
+    }
+    if (ahead > 0) {
+        val timingTitle = stringResource(R.string.lossless_read_ahead_timing)
+        val timingSubtitle = stringResource(
+            if (whenBuffered) R.string.lossless_read_ahead_timing_buffered else R.string.lossless_read_ahead_timing_now,
+        )
+        row(timingTitle, "lossless", "flac", "무손실", "미리", "시점") {
+            SettingsRow(
+                icon = SfIcons.GraphicEq,
+                title = timingTitle,
+                subtitle = timingSubtitle,
+                onClick = { AppSettings.setLosslessReadAheadWhenBuffered(!whenBuffered) },
+            )
+        }
+        val meteredTitle = stringResource(R.string.lossless_read_ahead_metered)
+        row(meteredTitle, "lossless", "flac", "mobile data", "무손실", "모바일 데이터") {
+            SettingsRow(
+                icon = SfIcons.GraphicEq,
+                title = meteredTitle,
+                subtitle = stringResource(R.string.lossless_read_ahead_metered_body),
+                trailing = { IosSwitch(checked = meteredOne, onCheckedChange = AppSettings::setLosslessReadAheadMeteredOne) },
+                onClick = { AppSettings.setLosslessReadAheadMeteredOne(!meteredOne) },
+            )
+        }
+    }
+    val waitTitle = stringResource(R.string.lossless_wait)
+    val waitValue = if (wait == 0) off else stringResource(R.string.lossless_seconds, wait)
+    val waitSubtitle = if (wait == 0) stringResource(R.string.lossless_wait_off) else stringResource(R.string.lossless_wait_on, wait)
+    row(waitTitle, "lossless", "flac", "wait", "무손실", "기다리기") {
+        val steps = com.music.bitchord.playback.ReadAhead.WAIT_STEPS
+        SettingsRow(
+            icon = SfIcons.GraphicEq,
+            title = waitTitle,
+            subtitle = waitSubtitle,
+            trailing = { Text(waitValue, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            onClick = { AppSettings.setLosslessWaitSeconds(steps[(steps.indexOf(wait) + 1) % steps.size]) },
+        )
     }
 }
 

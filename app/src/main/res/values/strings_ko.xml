@@ -804,4 +804,5 @@ Adding: %4$s
     <string name="lossless_seconds">%1$d s</string>
     <string name="lossless_needs_verify_title">%1$s needs verifying again</string>
     <string name="lossless_needs_verify_body">Tap to verify. Until then, other sources play.</string>
+    <string name="ko_group_lossless_playback">Lossless playback</string>
 </resources>

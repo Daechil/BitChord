@@ -7,6 +7,9 @@ data class ReadAheadPlan(val depth: Int = 1, val bytes: Boolean = true)
 object ReadAhead {
     const val MAX = 3
 
+    /** The 무손실 기다리기 choices, in seconds; a tap steps to the next. */
+    val WAIT_STEPS = listOf(0, 3, 5, 10)
+
     /**
      * [count] tracks ahead (0 = off), at most one on a metered network when [meteredOne],
      * and one looked up but not downloaded while the listener is [skipping] through —

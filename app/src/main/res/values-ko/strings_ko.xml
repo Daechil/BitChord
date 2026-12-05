@@ -803,4 +803,5 @@
     <string name="lossless_seconds">%1$d초</string>
     <string name="lossless_needs_verify_title">%1$s 다시 인증이 필요해요</string>
     <string name="lossless_needs_verify_body">눌러서 인증해 주세요. 그동안은 다른 소스로 재생해요.</string>
+    <string name="ko_group_lossless_playback">무손실 재생</string>
 </resources>

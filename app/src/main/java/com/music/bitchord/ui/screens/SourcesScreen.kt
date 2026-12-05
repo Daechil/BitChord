@@ -343,7 +343,6 @@ fun SourcesScreen(
             if (configs.any { it.kind.isLossless }) {
                 RowDivider()
                 LosslessAutoVerifyRow()
-                LosslessPlaybackRows()
             }
 
             RowDivider()
@@ -1171,54 +1170,6 @@ internal fun SourceEditorAlert(
         onDismiss = onDismiss,
     )
 }
-
-/** KO: 무손실 재생 — read-ahead and wait-for-lossless (see [com.music.bitchord.playback.ReadAhead]). Taps step through the choices. */
-@Composable
-private fun LosslessPlaybackRows() {
-    val ahead by AppSettings.losslessReadAhead.collectAsStateWithLifecycle()
-    val whenBuffered by AppSettings.losslessReadAheadWhenBuffered.collectAsStateWithLifecycle()
-    val meteredOne by AppSettings.losslessReadAheadMeteredOne.collectAsStateWithLifecycle()
-    val wait by AppSettings.losslessWaitSeconds.collectAsStateWithLifecycle()
-    @Composable
-    fun value(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    RowDivider()
-    SettingsRow(
-        icon = SfIcons.GraphicEq,
-        title = stringResource(R.string.lossless_read_ahead),
-        subtitle = if (ahead == 0) stringResource(R.string.lossless_read_ahead_off) else stringResource(R.string.lossless_read_ahead_on, ahead),
-        trailing = { value(if (ahead == 0) stringResource(R.string.lossless_off_short) else stringResource(R.string.lossless_tracks, ahead)) },
-        onClick = { AppSettings.setLosslessReadAhead((ahead + 1) % (com.music.bitchord.playback.ReadAhead.MAX + 1)) },
-    )
-    if (ahead > 0) {
-        RowDivider()
-        SettingsRow(
-            icon = SfIcons.GraphicEq,
-            title = stringResource(R.string.lossless_read_ahead_timing),
-            subtitle = stringResource(
-                if (whenBuffered) R.string.lossless_read_ahead_timing_buffered else R.string.lossless_read_ahead_timing_now,
-            ),
-            onClick = { AppSettings.setLosslessReadAheadWhenBuffered(!whenBuffered) },
-        )
-        RowDivider()
-        SettingsRow(
-            icon = SfIcons.GraphicEq,
-            title = stringResource(R.string.lossless_read_ahead_metered),
-            subtitle = stringResource(R.string.lossless_read_ahead_metered_body),
-            trailing = { IosSwitch(checked = meteredOne, onCheckedChange = AppSettings::setLosslessReadAheadMeteredOne) },
-            onClick = { AppSettings.setLosslessReadAheadMeteredOne(!meteredOne) },
-        )
-    }
-    RowDivider()
-    SettingsRow(
-        icon = SfIcons.GraphicEq,
-        title = stringResource(R.string.lossless_wait),
-        subtitle = if (wait == 0) stringResource(R.string.lossless_wait_off) else stringResource(R.string.lossless_wait_on, wait),
-        trailing = { value(if (wait == 0) stringResource(R.string.lossless_off_short) else stringResource(R.string.lossless_seconds, wait)) },
-        onClick = { AppSettings.setLosslessWaitSeconds(WAIT_STEPS[(WAIT_STEPS.indexOf(wait) + 1) % WAIT_STEPS.size]) },
-    )
-}
-
-private val WAIT_STEPS = listOf(0, 3, 5, 10)
 
 /** KO: the switch for [LosslessAutoVerify]. */
 @Composable

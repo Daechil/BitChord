@@ -95,6 +95,30 @@ object LosslessReminderAlarms {
         runCatching { NotificationManagerCompat.from(context).notify(provider.id.hashCode(), notification) }
     }
 
+    /** KO: auto verify couldn't renew [provider] in the background; tapping opens the app, which opens the check. */
+    internal fun notifyNeedsVerify(context: Context, provider: LosslessProvider) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.lossless_channel), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val open = PendingIntent.getActivity(
+            context,
+            requestCode(provider, 0),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_PROVIDER, provider.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_logo)
+            .setContentTitle(context.getString(R.string.lossless_needs_verify_title, provider.label))
+            .setContentText(context.getString(R.string.lossless_needs_verify_body))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(provider.id.hashCode(), notification) }
+    }
+
     internal fun dismiss(context: Context, provider: LosslessProvider) {
         NotificationManagerCompat.from(context).cancel(provider.id.hashCode())
     }

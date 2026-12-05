@@ -261,6 +261,18 @@ object AppSettings {
      */
     val wifiOnlyDownloads = MutableStateFlow(true)
 
+    /** KO: 설정 › 소스 › 무손실 재생 — tracks read ahead after the playing one, 0–3. See [com.music.bitchord.playback.ReadAhead]. */
+    val losslessReadAhead = MutableStateFlow(1)
+
+    /** KO: read ahead only once the playing track is fully buffered, instead of 8 s into it. */
+    val losslessReadAheadWhenBuffered = MutableStateFlow(false)
+
+    /** KO: on a metered network, read at most one track ahead. */
+    val losslessReadAheadMeteredOne = MutableStateFlow(true)
+
+    /** KO: seconds a track that wasn't read ahead waits for a lossless copy before starting on YouTube (0 = no wait). */
+    val losslessWaitSeconds = MutableStateFlow(0)
+
     /**
      * Keep ordinary downloads in Music/BitChord where other music apps can see
      * them. Off (the default) keeps downloads in this app's private storage.
@@ -1476,6 +1488,10 @@ object AppSettings {
         migrateDownloadQuality()
         downloadQuality.value = readDownloadQuality()
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
+        losslessReadAhead.value = prefs.getInt(KEY_LOSSLESS_READ_AHEAD, 1).coerceIn(0, 3)
+        losslessReadAheadWhenBuffered.value = prefs.getBoolean(KEY_LOSSLESS_READ_AHEAD_BUFFERED, false)
+        losslessReadAheadMeteredOne.value = prefs.getBoolean(KEY_LOSSLESS_READ_AHEAD_METERED_ONE, true)
+        losslessWaitSeconds.value = prefs.getInt(KEY_LOSSLESS_WAIT_SECONDS, 0).coerceIn(0, 10)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
@@ -1921,6 +1937,26 @@ object AppSettings {
     fun setDownloadQuality(value: DownloadQuality) {
         downloadQuality.value = value
         prefs.edit().putString(KEY_QUALITY_DOWNLOAD, value.name).apply()
+    }
+
+    fun setLosslessReadAhead(value: Int) {
+        losslessReadAhead.value = value.coerceIn(0, 3)
+        prefs.edit().putInt(KEY_LOSSLESS_READ_AHEAD, losslessReadAhead.value).apply()
+    }
+
+    fun setLosslessReadAheadWhenBuffered(value: Boolean) {
+        losslessReadAheadWhenBuffered.value = value
+        prefs.edit().putBoolean(KEY_LOSSLESS_READ_AHEAD_BUFFERED, value).apply()
+    }
+
+    fun setLosslessReadAheadMeteredOne(value: Boolean) {
+        losslessReadAheadMeteredOne.value = value
+        prefs.edit().putBoolean(KEY_LOSSLESS_READ_AHEAD_METERED_ONE, value).apply()
+    }
+
+    fun setLosslessWaitSeconds(value: Int) {
+        losslessWaitSeconds.value = value.coerceIn(0, 10)
+        prefs.edit().putInt(KEY_LOSSLESS_WAIT_SECONDS, losslessWaitSeconds.value).apply()
     }
 
     fun setWifiOnlyDownloads(value: Boolean) {
@@ -3513,6 +3549,10 @@ object AppSettings {
     private const val KEY_UPGRADE_LENGTH_SLACK_SECONDS = "upgrade_length_slack_seconds"
     private const val KEY_QUALITY_DOWNLOAD = "audio_quality_download"
     private const val KEY_WIFI_ONLY_DOWNLOADS = "wifi_only_downloads"
+    private const val KEY_LOSSLESS_READ_AHEAD = "ko_lossless_read_ahead"
+    private const val KEY_LOSSLESS_READ_AHEAD_BUFFERED = "ko_lossless_read_ahead_buffered"
+    private const val KEY_LOSSLESS_READ_AHEAD_METERED_ONE = "ko_lossless_read_ahead_metered_one"
+    private const val KEY_LOSSLESS_WAIT_SECONDS = "ko_lossless_wait_seconds"
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"

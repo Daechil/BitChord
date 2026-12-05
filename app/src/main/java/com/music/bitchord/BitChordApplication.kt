@@ -145,7 +145,10 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                     android.widget.Toast.LENGTH_LONG,
                 ).show()
             }
-            com.music.bitchord.data.sources.LosslessAutoVerify.install(CoroutineScope(Dispatchers.Main))
+            com.music.bitchord.data.sources.LosslessAutoVerify.install(
+                CoroutineScope(Dispatchers.Main),
+                needsPerson = { com.music.bitchord.data.sources.LosslessReminderAlarms.notifyNeedsVerify(this, it) },
+            )
             // Renews a session before it ends even with the app closed; a failure is a notification.
             com.music.bitchord.data.sources.LosslessReminderAlarms.install(this, CoroutineScope(Dispatchers.Main))
             AndroidStreamHooks.initInnerTubeX(this)

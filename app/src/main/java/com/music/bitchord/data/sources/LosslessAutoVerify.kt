@@ -54,6 +54,7 @@ object LosslessAutoVerify {
      */
     fun install(
         scope: CoroutineScope,
+        needsPerson: (LosslessProvider) -> Unit = {},
         observe: (DefaultLifecycleObserver) -> Unit = { ProcessLifecycleOwner.get().lifecycle.addObserver(it) },
     ) {
         scope.launch {
@@ -70,7 +71,22 @@ object LosslessAutoVerify {
             }
             // Its source switched off: a check under way (or about to start) is dropped.
             scope.launch { wanted.collect { if (!it) finished(provider) } }
+            // KO: the session ran out with the app in the background (music playing on):
+            // the broker may grant a new one outright, with no page; otherwise [needsPerson].
+            scope.launch {
+                combine(wanted, foreground, provider.session.verified, provider.session.expired) { on, open, verified, expired ->
+                    on && !open && !verified && expired
+                }.distinctUntilChanged().collect { due -> if (due) tryInBackground(provider, needsPerson) }
+            }
         }
+    }
+
+    private suspend fun tryInBackground(provider: LosslessProvider, needsPerson: (LosslessProvider) -> Unit) {
+        val granted = runCatching { provider.session.verificationUrl().isEmpty() }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            .getOrDefault(false)
+        TrackLog.d(TAG, "Auto verify ${provider.label} in the background: ${if (granted) "granted outright" else "needs a person"}")
+        if (!granted) needsPerson(provider)
     }
 
     fun setEnabled(on: Boolean) {

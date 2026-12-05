@@ -1258,6 +1258,20 @@ private fun InlineQueueRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        // KO: its lossless copy is already read ahead, so it starts on FLAC.
+        val ready by LosslessReady.ids.collectAsStateWithLifecycle()
+        if (song.videoId in ready) {
+            Text(
+                text = "FLAC",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
         when {
             selectionChecked != null -> Spacer(Modifier.width(24.dp))
             !preview -> handle()

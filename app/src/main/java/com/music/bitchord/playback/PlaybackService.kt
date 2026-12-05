@@ -968,6 +968,11 @@ class PlaybackService : MediaLibraryService() {
     private val manualUpgradeThrottle = ManualUpgradeThrottle(MANUAL_UPGRADE_COOLDOWN_MS)
     /** The upcoming ids read-ahead was last asked to warm, so an unchanged queue isn't asked again. */
     private var preferredPrefetchRequest: List<String>? = null
+    private var preferredPrefetchPlan: ReadAheadPlan? = null
+
+    /** KO: notices skipping through, so read-ahead stops downloading what is thrown away. */
+    private val skipThrottle = SkipThrottle()
+    private var skipSettleJob: Job? = null
     private var autoplaySeed: String? = null
 
     /** Index in the live queue represented by entry zero of the persisted window. */
@@ -1039,6 +1044,12 @@ class PlaybackService : MediaLibraryService() {
                 queueUndoRestoreBatch?.takeIf { it.matches(activePlayer) }?.settled?.complete(Unit)
             }
             checkQueueUndoValidity()
+        }
+
+        // KO: "지금 곡을 다 받은 뒤" read-ahead starts once the playing track stops loading.
+        override fun onIsLoadingChanged(isLoading: Boolean) {
+            val exoPlayer = player ?: return
+            if (!isLoading && exoPlayer.isPlaying && AppSettings.losslessReadAheadWhenBuffered.value) prefetchAround(exoPlayer)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -1170,6 +1181,10 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // KO: a track change the listener heard (not a quality swap replacing the item).
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                skipThrottle.onTrackStarted(SystemClock.elapsedRealtime(), skipped = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+            }
             // The seek bar's waveform for a song heard but not downloaded: worked
             // out from the cache once the song has been read ahead whole.
             com.music.bitchord.download.Waveforms.playing(mediaItem?.mediaId)
@@ -6348,7 +6363,7 @@ class PlaybackService : MediaLibraryService() {
         // are still looking — [lookup.isActive] below is what tells those
         // apart, which is the question the old head start answered by timing
         // out rather than by asking.
-        val quick: SourceStream? = select {
+        var quick: SourceStream? = select {
             lookup.onAwait { it }
             // A fallback that finished without a URL has not won anything.
             //
@@ -6363,6 +6378,15 @@ class PlaybackService : MediaLibraryService() {
             fallback.onAwait { resolved -> if (resolved.isSuccess) null else lookup.await() }
         }
 
+        // KO: 무손실 기다리기 — YouTube answered first, and the listener would rather wait a
+        // few seconds for the lossless copy than hear it swapped in mid-song.
+        val waitMs = AppSettings.losslessWaitSeconds.value * 1_000L
+        val waited = quick == null && lookup.isActive && waitMs > 0 &&
+            SourceRegistry.activeForPlayback().any { it.kind.canServeLossless }
+        if (waited) {
+            quick = withTimeoutOrNull(waitMs) { lookup.await() }
+            TrackLog.d("BitChord", "waited for lossless: ${quick?.format?.summary ?: "none in ${waitMs}ms"}", about = videoId)
+        }
         // A manifest cannot be substituted here, however good it is. This
         // function runs on the loader thread, *inside* the open of a media
         // source that was built minutes ago from an extensionless
@@ -6377,7 +6401,9 @@ class PlaybackService : MediaLibraryService() {
         // declare the type, so the manifest plays there. The cost is a seam a
         // few seconds in instead of a clean start, which is the trade this
         // whole path is built to make.
-        if (quick != null && StreamContainer.isManifest(quick.url)) {
+        // Unless the listener chose to wait for it: nothing has played yet, so failing once
+        // and reopening as DASH ([replayAsManifest]) is a pause before the first note, not a seam.
+        if (quick != null && StreamContainer.isManifest(quick.url) && !waited) {
             val url = runCatching { fallback.await().getOrThrow() }.getOrNull()
             if (url != null) {
                 TrackLog.d(
@@ -7222,9 +7248,31 @@ class PlaybackService : MediaLibraryService() {
             if (preferredPrefetchRequest != null) cancelPrefetch()
             return
         }
+        val now = SystemClock.elapsedRealtime()
+        val plan = ReadAhead.plan(
+            count = AppSettings.losslessReadAhead.value,
+            metered = AppSettings.meteredConnection.value == true,
+            meteredOne = AppSettings.losslessReadAheadMeteredOne.value,
+            skipping = skipThrottle.skipping(now),
+        )
+        // Skipping through: back to the listener's plan once this track has played a while.
+        skipSettleJob?.cancel()
+        skipThrottle.settlesInMs(now).takeIf { it > 0 }?.let { wait ->
+            skipSettleJob = scope.launch {
+                delay(wait + 100)
+                this@PlaybackService.player?.takeIf { it.isPlaying }?.let(::prefetchAround)
+            }
+        }
+        // "지금 곡을 다 받은 뒤": nothing ahead until the playing track is buffered to its end
+        // (onIsLoadingChanged comes back here then).
+        if (AppSettings.losslessReadAheadWhenBuffered.value &&
+            !(player.duration > 0 && player.bufferedPosition >= player.duration - 1_000)
+        ) {
+            return
+        }
         val nextIndex = player.nextMediaItemIndex
         val upcomingSongs = if (nextIndex != C.INDEX_UNSET) {
-            val end = (nextIndex + AudioCache.QUEUE_DEPTH - 1).coerceAtMost(player.mediaItemCount - 1)
+            val end = (nextIndex + maxOf(AudioCache.QUEUE_DEPTH, plan.depth) - 1).coerceAtMost(player.mediaItemCount - 1)
             // A video about to be converted plays under another id, so every
             // byte warmed for it now would be wasted.
             (nextIndex..end).map(player::getMediaItemAt)
@@ -7237,8 +7285,9 @@ class PlaybackService : MediaLibraryService() {
         // songs folder; its own requests carry nothing but an id.
         AudioCache.noteSongs(upcomingSongs)
         val request = upcomingSongs.map { it.videoId }
-        if (request == preferredPrefetchRequest) return
+        if (request == preferredPrefetchRequest && plan == preferredPrefetchPlan) return
         preferredPrefetchRequest = request
+        preferredPrefetchPlan = plan
 
         fun warm(songs: List<Song>) {
             AudioCache.prefetchQueue(
@@ -7251,6 +7300,7 @@ class PlaybackService : MediaLibraryService() {
                         target = TrackMatcher.targetOf(song),
                     )
                 },
+                plan,
             )
         }
 

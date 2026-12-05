@@ -787,4 +787,20 @@
     <string name="lossless_auto_verify_on">앱을 열었을 때 켜진 소스가 인증이 안 되어 있으면 인증 화면이 저절로 열려요. 인증이 끝나도 소스는 켜 둬요.</string>
     <string name="lossless_auto_verify_off">인증이 끝나면 소스가 꺼지고 알림만 보내요.</string>
     <string name="lossless_auto_verify_waiting">인증 필요 · 다음에 앱을 열 때 물어봐요</string>
+    <string name="lossless_read_ahead">다음 곡 무손실 미리 받기</string>
+    <string name="lossless_read_ahead_off">꺼짐 · 곡이 YouTube로 시작했다가 중간에 무손실로 바뀌어요</string>
+    <string name="lossless_read_ahead_on">다음 %1$d곡을 미리 받아서 처음부터 무손실로 나와요. 눌러서 바꿔요</string>
+    <string name="lossless_tracks">%1$d곡</string>
+    <string name="lossless_off_short">끄기</string>
+    <string name="lossless_read_ahead_timing">미리 받기 시작 시점</string>
+    <string name="lossless_read_ahead_timing_now">지금 곡과 같이 받아요(곡 시작 몇 초 뒤)</string>
+    <string name="lossless_read_ahead_timing_buffered">지금 곡을 다 받은 뒤에 받아요</string>
+    <string name="lossless_read_ahead_metered">모바일 데이터에서는 1곡만</string>
+    <string name="lossless_read_ahead_metered_body">FLAC 파일은 커서, 모바일 데이터에서는 다음 곡 하나만 미리 받아요.</string>
+    <string name="lossless_wait">무손실 기다리기</string>
+    <string name="lossless_wait_off">꺼짐 · 미리 받지 못한 곡은 바로 시작해요</string>
+    <string name="lossless_wait_on">미리 받지 못한 곡은 무손실을 최대 %1$d초 기다렸다가 시작해요</string>
+    <string name="lossless_seconds">%1$d초</string>
+    <string name="lossless_needs_verify_title">%1$s 다시 인증이 필요해요</string>
+    <string name="lossless_needs_verify_body">눌러서 인증해 주세요. 그동안은 다른 소스로 재생해요.</string>
 </resources>

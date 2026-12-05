@@ -32,6 +32,7 @@ import com.music.bitchord.data.sources.SourceResolver
 import com.music.bitchord.data.sources.SourceStream
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.download.Downloads
+import com.music.bitchord.ui.player.LosslessReady
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1368,6 +1369,7 @@ object AudioCache {
 
     private var job: Job? = null
     private var pendingQueue: List<String> = emptyList()
+    private var pendingPlan = ReadAheadPlan()
 
     /**
      * Gets the queue ahead of the one playing warmed up, in play order.
@@ -1395,9 +1397,10 @@ object AudioCache {
      * is left alone, and a different one replaces it outright, since on a run
      * of skips only wherever the listener actually lands is worth chasing.
      */
-    fun prefetchQueue(upcoming: List<Upcoming>) {
+    fun prefetchQueue(upcoming: List<Upcoming>, plan: ReadAheadPlan = ReadAheadPlan()) {
         val mediaIds = upcoming.map { it.mediaId }
-        if (mediaIds == pendingQueue) return
+        if (mediaIds == pendingQueue && plan == pendingPlan) return
+        pendingPlan = plan
         android.util.Log.d("BCFetchDebug", "prefetchQueue: head ${pendingQueue.firstOrNull()} -> ${mediaIds.firstOrNull()}")
         pendingQueue = mediaIds
         job?.cancel()
@@ -1432,79 +1435,102 @@ object AudioCache {
         // whenever the modules are slow, and warming it here is what makes the
         // race worth running at all.
         val substitutable = SourceResolver.canSubstituteForYouTube()
-        job = videoIds.firstOrNull()?.let { next ->
-            val target = upcoming.firstOrNull { it.mediaId == next }?.target
-            // A track the listener reverted plays from its own `#original`
-            // rendition — see [OriginalVersion] — while read-ahead builds its
-            // spec from an id alone and so writes under the plain key. Every
-            // byte of that would land in an entry playback is never going to
-            // read, and pinning a substitute for it would pin a source it is
-            // never going to use. The URL half below is still worth having: a
-            // reverted track resolves through YouTube, which is what it warms.
-            val pinnedToYouTube = OriginalVersion.isPinned(next)
-            scope.launch {
-                // With substitution on, the *bytes* half above used to be
-                // switched off outright, and the paragraph explaining why is
-                // still correct as far as it goes: read-ahead resolving to
-                // YouTube on its own would write Opus into the entry a
-                // higher-ranked source is about to fill.
-                //
-                // What it treated as impossible was knowing the answer in
-                // advance. A quick source can be asked *here* — see
-                // [SourceResolver.prefetchSubstitute] — and once its stream is
-                // recorded in [StreamChoice], the question stops being open:
-                // every later resolve for this track, read-ahead's own included,
-                // is held to that one stream. Both writers then agree on the
-                // file and on the `#alt` key it lands under, which is exactly
-                // the condition the byte half was missing.
-                //
-                // A source that is disabled, doesn't have the track, or fails
-                // leaves nothing pinned, and this falls through to the same
-                // URL-only warm-up it did before — YouTube resolves the track at
-                // playback time as usual.
-                // Not over an entry YouTube's own bytes already fill, from an
-                // earlier play: the player reads that head straight off disk,
-                // and the pin would then stream the substitute after it. That
-                // track's way up is the second look — see [heldByYouTube].
-                val youTubeFilled = heldByYouTube(cacheKeyOf(Uri.parse("bitchord://watch?v=$next")))
-                val warmed = if (substitutable && target != null && !pinnedToYouTube && !youTubeFilled) {
-                    runCatching { SourceResolver.prefetchSubstitute(target) }
-                        .onFailure { TrackLog.d(TAG, "warm-up substitute failed for $next: ${it.message}", about = next) }
-                        .getOrNull()
-                        ?.also { StreamChoice.remember(next, it, substituted = true) }
-                } else {
-                    null
+        // KO: the listener's read-ahead (설정 › 소스 › 무손실 재생): how many tracks get a
+        // source pinned and their bytes read, one after another so the playing track's
+        // own download is never shared out three ways. See [ReadAheadPlan].
+        val ahead = videoIds.take(plan.depth)
+        job = scope.launch {
+            for ((index, next) in ahead.withIndex()) {
+                val target = upcoming.firstOrNull { it.mediaId == next }?.target
+                // A track the listener reverted plays from its own `#original`
+                // rendition — see [OriginalVersion] — while read-ahead builds its
+                // spec from an id alone and so writes under the plain key. Every
+                // byte of that would land in an entry playback is never going to
+                // read, and pinning a substitute for it would pin a source it is
+                // never going to use. The URL half below is still worth having: a
+                // reverted track resolves through YouTube, which is what it warms.
+                val pinnedToYouTube = OriginalVersion.isPinned(next)
+                val plain = Uri.parse("bitchord://watch?v=$next")
+                // KO: a pin read ahead two or three tracks early can be near the end of its
+                // [StreamChoice] life by the time the track is reached. Older than
+                // [REPIN_AFTER_MS]: dropped with its bytes and asked again, so playback never
+                // finishes one stream's file from another's URL.
+                if (StreamChoice.isSubstitute(next) && (StreamChoice.ageMs(next) ?: 0L) > REPIN_AFTER_MS) {
+                    StreamChoice.forget(next)
+                    LosslessReady.drop(next)
+                    discardRendition(plain)
                 }
-                // Safe to fill for the same reason in both cases: either nothing
-                // outranks YouTube and read-ahead is the only writer, or a
-                // source has been pinned and every writer now resolves to it.
+                // With substitution on, read-ahead resolving to YouTube on its own
+                // would write Opus into the entry a higher-ranked source is about to
+                // fill. A quick source asked *here* — see
+                // [SourceResolver.prefetchSubstitute] — and recorded in
+                // [StreamChoice] closes that question: every later resolve for this
+                // track, read-ahead's own included, is held to that one stream, and
+                // both writers agree on the file and on the `#alt` key it lands under.
+                //
+                // A source that is disabled, doesn't have the track, or fails leaves
+                // nothing pinned, and this falls through to the URL-only warm-up —
+                // YouTube resolves the track at playback time as usual.
+                //
+                // Not over an entry YouTube's own bytes already fill, from an earlier
+                // play: the player reads that head straight off disk, and the pin
+                // would then stream the substitute after it. That track's way up is
+                // the second look — see [heldByYouTube].
+                val youTubeFilled = heldByYouTube(cacheKeyOf(plain))
+                val warmed = StreamChoice.of(next)?.takeIf { StreamChoice.isSubstitute(next) }
+                    ?: if (substitutable && target != null && !pinnedToYouTube && !youTubeFilled) {
+                        runCatching { SourceResolver.prefetchSubstitute(target) }
+                            .onFailure {
+                                if (it is kotlinx.coroutines.CancellationException) throw it
+                                TrackLog.d(TAG, "warm-up substitute failed for $next: ${it.message}", about = next)
+                            }
+                            .getOrNull()
+                            ?.also { StreamChoice.remember(next, it, substituted = true) }
+                    } else {
+                        null
+                    }
                 // A DASH manifest (Tidal hi-res) is no file to read ahead: its bytes would be the
-                // index. Playback reopens it as DASH from the pin, as the live path does.
-                val cacheBytes = (!substitutable || warmed != null) && !pinnedToYouTube &&
-                    warmed?.url?.let(StreamContainer::manifestMimeOf) == null
+                // index. Playback opens it from the pin, and its first read reopens it as DASH.
+                val manifest = warmed?.url?.let(StreamContainer::manifestMimeOf) != null
+                if (warmed?.format?.isLossless == true && manifest) LosslessReady.add(next)
+                // Safe to fill for the same reason in both cases: either nothing
+                // outranks YouTube and read-ahead is the only writer, or a source
+                // has been pinned and every writer now resolves to it.
+                val cacheBytes = plan.bytes && (!substitutable || warmed != null) && !pinnedToYouTube && !manifest
                 if (cacheBytes) {
-                    launch(TrackLog.about(next)) {
-                        delay(PREFETCH_DELAY_MS)
+                    if (index == 0) delay(PREFETCH_DELAY_MS)
+                    withContext(TrackLog.about(next)) {
                         fetch(next, 0, PRELOAD_BYTES)
                         fetchWhole(next)
                     }
+                    if (warmed?.format?.isLossless == true) LosslessReady.add(next)
+                } else if (warmed == null) {
+                    if (index == 0) delay(PREFETCH_DELAY_MS)
+                    // A track already pinned to another source has no use for a
+                    // YouTube URL: nothing will ask for one, and minting it spends a
+                    // client walk to fill a cache entry that is never read.
+                    runCatching { StreamResolver.resolve(next) }
+                        .onFailure {
+                            if (it is kotlinx.coroutines.CancellationException) throw it
+                            TrackLog.d(TAG, "queue warm-up skipped $next: ${it.message}", about = next)
+                        }
+                    delay(QUEUE_RESOLVE_STAGGER_MS)
                 }
-                launch {
-                    delay(PREFETCH_DELAY_MS)
-                    for (id in videoIds.take(QUEUE_LOOKAHEAD + 1).let { if (cacheBytes) it.drop(1) else it }) {
-                        // A track already pinned to another source has no use
-                        // for a YouTube URL: nothing will ask for one, and
-                        // minting it spends a client walk to fill a cache entry
-                        // that is never read.
-                        if (id == next && warmed != null) continue
-                        runCatching { StreamResolver.resolve(id) }
-                            .onFailure { TrackLog.d(TAG, "queue warm-up skipped $id: ${it.message}", about = id) }
-                        delay(QUEUE_RESOLVE_STAGGER_MS)
+            }
+            // YouTube URLs for the rest of the near queue, as before: cheap, and they write nothing.
+            for (id in videoIds.take(QUEUE_DEPTH).filterNot { it in ahead }) {
+                delay(QUEUE_RESOLVE_STAGGER_MS)
+                runCatching { StreamResolver.resolve(id) }
+                    .onFailure {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        TrackLog.d(TAG, "queue warm-up skipped $id: ${it.message}", about = id)
                     }
-                }
             }
         }
     }
+
+    /** KO: past this, a read-ahead pin is asked again before its track plays (StreamChoice keeps 15 min). */
+    private const val REPIN_AFTER_MS = 10 * 60 * 1000L
 
     private var directJob: Job? = null
 

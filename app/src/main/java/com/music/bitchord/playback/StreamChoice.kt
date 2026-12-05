@@ -62,6 +62,7 @@ object StreamChoice {
         val choice = chosen[videoId] ?: return null
         if (SystemClock.elapsedRealtime() - choice.at > TTL_MS) {
             chosen.remove(videoId)
+            com.music.bitchord.ui.player.LosslessReady.drop(videoId)
             return null
         }
         return choice.stream
@@ -124,7 +125,11 @@ object StreamChoice {
      */
     fun forget(videoId: String) {
         chosen.remove(videoId)
+        com.music.bitchord.ui.player.LosslessReady.drop(videoId)
     }
+
+    /** KO: how long ago [videoId]'s choice was made, or null without one. */
+    fun ageMs(videoId: String): Long? = chosen[videoId]?.let { SystemClock.elapsedRealtime() - it.at }
 
     /**
      * Releases every choice [drop] says no longer stands — a lowered quality

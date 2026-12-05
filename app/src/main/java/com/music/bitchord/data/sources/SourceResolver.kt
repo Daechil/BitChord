@@ -450,7 +450,9 @@ object SourceResolver {
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
         val quick = rankedAbove(youtube.configId, active).filter { it.kind.worthPrefetching }
         if (quick.isEmpty()) return null
-        val (source, stream) = bestAcross(quick, target, requestForNow()) ?: return null
+        // Every quick source's answer, not the first: JioSaavn's 0.4s 320kbps would
+        // otherwise cancel the lossless lookup that is the point. Nobody is waiting here.
+        val (source, stream) = bestAcross(quick, target, requestForNow(), waitForAll = true) ?: return null
         TrackLog.d(
             TAG,
             "warmed: '${target.title}' from ${source.displayName} at ${stream.format.summary}",

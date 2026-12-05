@@ -39,6 +39,10 @@ enum class SourceKind(
      * happens through its own read-ahead in
      * [AudioCache][com.music.bitchord.playback.AudioCache], which speaks video
      * ids directly and needs no cross-source match to find the track.
+     *
+     * KO: true for [TIDAL] and [QOBUZ] too. Their broker answers in a few seconds,
+     * well inside the track playing, and finding the next track's FLAC ahead is what
+     * lets it start lossless instead of swapping to it mid-song with a break.
      */
     val worthPrefetching: Boolean = false,
     /**
@@ -137,6 +141,7 @@ enum class SourceKind(
         labels = listOf("FLAC", "Lossless"),
         needsServer = false,
         canServeLossless = true,
+        worthPrefetching = true,
         rank = 1,
     ),
 
@@ -147,6 +152,7 @@ enum class SourceKind(
         labels = listOf("FLAC", "Lossless", "Hi-Res"),
         needsServer = false,
         canServeLossless = true,
+        worthPrefetching = true,
         rank = 1,
     ),
 

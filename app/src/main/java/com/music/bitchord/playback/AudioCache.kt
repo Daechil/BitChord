@@ -1478,7 +1478,10 @@ object AudioCache {
                 // Safe to fill for the same reason in both cases: either nothing
                 // outranks YouTube and read-ahead is the only writer, or a
                 // source has been pinned and every writer now resolves to it.
-                val cacheBytes = (!substitutable || warmed != null) && !pinnedToYouTube
+                // A DASH manifest (Tidal hi-res) is no file to read ahead: its bytes would be the
+                // index. Playback reopens it as DASH from the pin, as the live path does.
+                val cacheBytes = (!substitutable || warmed != null) && !pinnedToYouTube &&
+                    warmed?.url?.let(StreamContainer::manifestMimeOf) == null
                 if (cacheBytes) {
                     launch(TrackLog.about(next)) {
                         delay(PREFETCH_DELAY_MS)

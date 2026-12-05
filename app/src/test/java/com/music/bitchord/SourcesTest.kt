@@ -1116,6 +1116,9 @@ class SourcesTest {
         assertTrue(SourceKind.JIOSAAVN.worthPrefetching)
         assertFalse(SourceKind.MODULE.worthPrefetching)
         assertFalse(SourceKind.CUSTOM_MODULE.worthPrefetching)
+        // KO: the lossless broker answers in seconds, so the next track can start on FLAC.
+        assertTrue(SourceKind.TIDAL.worthPrefetching)
+        assertTrue(SourceKind.QOBUZ.worthPrefetching)
     }
 
     /**
